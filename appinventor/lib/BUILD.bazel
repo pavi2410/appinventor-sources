@@ -509,6 +509,100 @@ filegroup(
 )
 
 filegroup(
+    name = "BuildServerLeaflet",
+    srcs = [
+        "leaflet/leaflet.js",
+        "leaflet/leaflet.css",
+    ] + glob(["leaflet/assets/*"]),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+filegroup(
+    name = "BuildServerSupportLibs",
+    srcs = glob(
+        [
+            "android/support/*.aar",
+            "android/support/*.jar",
+            "android/support/*.txt",
+        ],
+        exclude = ["android/support/testing-support-R-classes.jar"],
+    ),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+filegroup(
+    name = "BuildServerNativeLibs",
+    srcs = [
+        "webrtc/armeabi-v7a/libjingle_peerconnection_so.so",
+        "webrtc/arm64-v8a/libjingle_peerconnection_so.so",
+        "webrtc/x86_64/libjingle_peerconnection_so.so",
+    ],
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+exports_files(
+    [
+        "osmdroid/osmdroid-5.6.6.aar",
+        "osmdroid/osmdroid-5.6.6.jar",
+        "webrtc/webrtc.jar",
+        "jts/jts-core-1.15.0-20170823.040415-301.jar",
+        "androidsvg/androidsvg-d4ec6d8.jar",
+        "kawa/kawa-1.11-modified.jar",
+        "acra/acra-4.4.0.jar",
+        "twitter/twitter4j-core-3.0.5.jar",
+        "twitter/twitter4j-media-support-3.0.5.jar",
+        "apache-http/httpmime-4.3.4.jar",
+        "fusiontables/fusiontables.jar",
+        "firebase/firebase-client-android-2.5.0.jar",
+        "googlesheets/googlesheets.jar",
+        "googlesheets/opencensus-api-0.26.0.jar",
+        "googlesheets/opencensus-contrib-http-util-0.26.0.jar",
+        "googlesheets/grpc-context-1.29.0.jar",
+        "googlesheets/jetty-6.1.26.jar",
+        "googlesheets/jetty-util-6.1.26.jar",
+        "oauth/google-http-client-1.35.0.jar",
+        "oauth/google-api-client-1.30.2.jar",
+        "gcs/google-api-client-jackson2-1.20.0.jar",
+        "oauth/google-api-client-android2-1.10.3-beta.jar",
+        "oauth/google-http-client-android2-1.10.3-beta.jar",
+        "oauth/google-http-client-android3-1.10.3-beta.jar",
+        "oauth/google-http-client-jackson2-1.33.0.jar",
+        "oauth/google-oauth-client-1.30.4.jar",
+        "oauth/google-oauth-client-java6-1.30.4.jar",
+        "oauth/google-oauth-client-jetty-1.30.4.jar",
+        "gson/gson-2.1.jar",
+        "json/json-android.jar",
+        "gcs/jackson-core-2.1.3.jar",
+        "jedis/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar",
+        "commons-pool/commons-pool2-2.0.jar",
+        "guava/guava-27.1-android.jar",
+        "QRGenerator/core.jar",
+        "physicaloid/physicaloid-library.jar",
+        "protobuf/protobuf-java-3.0.0.jar",
+        "mpandroidchart/mpandroidchart.jar",
+        "commons-math3/commons-math3-3.6.1.jar",
+        "android/legacy/org.apache.http.legacy.jar",
+        "android/android-36/android.jar",
+        "android/tools/apksigner.jar",
+        "android/tools/bundletool-all-1.7.1.jar",
+        "android/tools/dx.jar",
+        "android/tools/d8.jar",
+        "android/tools/linux/aapt",
+        "android/tools/linux/aapt2",
+        "android/tools/linux/zipalign",
+        "android/tools/linux/lib64/libc++.so",
+        "android/tools/mac/aapt",
+        "android/tools/mac/aapt2",
+        "android/tools/mac/zipalign",
+        "android/tools/windows/aapt",
+        "android/tools/windows/aapt2",
+        "android/tools/windows/zipalign",
+        "android/tools/windows/libwinpthread-1.dll",
+    ],
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+filegroup(
     name = "FontAwesomeAssets",
     srcs = glob(["font-awesome/**"]),
     visibility = ["//appinventor/appengine:__pkg__"],
@@ -526,6 +620,8 @@ filegroup(
         "android/tools/*/aapt",
         "android/tools/*/aapt2",
         "android/tools/*/zipalign",
+        "android/tools/*/libwinpthread-1.dll",
+        "android/tools/*/lib64/*",
     ]),
     visibility = ["//appinventor/buildserver:__pkg__"],
 )

@@ -24,14 +24,22 @@ java_library(
     ],
 )
 
+filegroup(
+    name = "ComponentAssets",
+    srcs = glob(["src/**/assets/*"], allow_empty = True),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
 java_library(
     name = "HtmlEntities",
     srcs = glob(["src/com/google/appinventor/components/common/HtmlEntities.java"]),
+    visibility = ["//appinventor/buildserver:__pkg__"],
 )
 
 java_library(
     name = "Barcode",
     srcs = glob(["src/com/google/zxing/client/android/**/*.java"]),
+    visibility = ["//appinventor/buildserver:__pkg__"],
     deps = [
         "//appinventor/lib:QRGeneratorForComponents",
         "//appinventor/lib:AndroidSdkForComponents",
