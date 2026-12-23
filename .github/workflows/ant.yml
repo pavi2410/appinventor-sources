@@ -72,7 +72,10 @@ jobs:
         run: |
           start=$(date +%s)
           bazel build --keep_going \
-            //appinventor/common:all \
+            //appinventor/common:CommonConstants \
+            //appinventor/common:CommonTestUtils \
+            //appinventor/common:CommonUtils \
+            //appinventor/common:CommonVersion \
             //appinventor/components:CommonConstants \
             //appinventor/components:HtmlEntities \
             //appinventor/buildserver:main \
