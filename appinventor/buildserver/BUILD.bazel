@@ -38,6 +38,7 @@ run_binary(
 
 merge_runtime_jar(
     name = "AndroidRuntimeJar",
+    visibility = ["//appinventor/components:__pkg__"],
     libs = [
         "//appinventor/components:AndroidRuntime",
         "//appinventor/components:HtmlEntities",

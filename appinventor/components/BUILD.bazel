@@ -1,8 +1,32 @@
 load("@bazel_jar_jar//:jar_jar.bzl", "jar_jar")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load("@rules_android//rules:rules.bzl", "android_library")
-load("@rules_java//java:defs.bzl", "java_library", "java_plugin", "java_test")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_plugin", "java_test")
 load("//appinventor:java_outs.bzl", "generated_source_jar")
 load("//appinventor:junit.bzl", "JVM_OPENS", "junit_tests")
+load("//appinventor/components:extensions.bzl", "pack_extensions")
+
+bool_flag(
+    name = "extensions_package_fqcn",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+bool_flag(
+    name = "proguard",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "package_fqcn",
+    flag_values = {":extensions_package_fqcn": "True"},
+)
+
+config_setting(
+    name = "proguard_on",
+    flag_values = {":proguard": "True"},
+)
 
 java_library(
     name = "CommonConstants",
@@ -181,6 +205,57 @@ generated_source_jar(
         "//appinventor/appengine:__pkg__",
         "//appinventor/buildserver:__pkg__",
     ],
+)
+
+java_binary(
+    name = "ExternalComponentGenerator",
+    srcs = ["src/com/google/appinventor/components/scripts/ExternalComponentGenerator.java"],
+    main_class = "com.google.appinventor.components.scripts.ExternalComponentGenerator",
+    deps = ["//appinventor/lib:JsonForComponents"],
+)
+
+java_library(
+    name = "TestExtension",
+    srcs = ["ext/PackExt.java"],
+    javacopts = [
+        "-source",
+        "11",
+        "-target",
+        "11",
+    ],
+    plugins = [
+        ":ComponentDescriptorGenerator",
+        ":ComponentListGenerator",
+        ":ComponentTranslationGenerator",
+        ":MarkdownDocumentationGenerator",
+        ":SwiftOptionHelperGenerator",
+    ],
+    deps = [
+        ":AndroidRuntime",
+        ":CommonConstants",
+        "//appinventor/lib:AndroidSdkForComponents",
+    ],
+)
+
+generated_source_jar(
+    name = "TestExtensionGenSrc",
+    lib = ":TestExtension",
+)
+
+pack_extensions(
+    name = "Extensions",
+    runtime_jar = "//appinventor/buildserver:AndroidRuntimeJar",
+    runtime_gen = ":AndroidRuntimeGenSrc",
+    ext_lib = ":TestExtension",
+    ext_gen = ":TestExtensionGenSrc",
+    generator = ":ExternalComponentGenerator",
+    json = "//appinventor/lib:json/json.jar",
+    android_jar = "//appinventor/lib:android/android-36/android.jar",
+    d8 = "//appinventor/lib:android/tools/d8.jar",
+    proguard_jar = "//appinventor/lib:proguard/proguard.jar",
+    proguard_cfg = "//appinventor/lib:proguard/proguard.cfg",
+    packer = "pack_ext.py",
+    visibility = ["//visibility:public"],
 )
 
 exports_files(
