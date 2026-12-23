@@ -4,12 +4,14 @@ module(
 )
 
 # Core Bazel dependencies
-bazel_dep(name = "bazel_skylib", version = "1.8.1")
-bazel_dep(name = "rules_java", version = "8.13.0")
-bazel_dep(name = "rules_jvm_external", version = "6.8")
+bazel_dep(name = "bazel_skylib", version = "1.8.2")
+bazel_dep(name = "rules_java", version = "9.3.0")
+bazel_dep(name = "rules_cc", version = "0.2.17")
+bazel_dep(name = "rules_jvm_external", version = "6.9")
 bazel_dep(name = "aspect_bazel_lib", version = "2.19.4")
 bazel_dep(name = "rules_pkg", version = "1.1.0")
-bazel_dep(name = "rules_android", version = "0.6.5")
+bazel_dep(name = "rules_android", version = "0.7.1")
+bazel_dep(name = "protobuf", version = "33.4")
 
 remote_android_extensions = use_extension(
     "@rules_android//bzlmod_extensions:android_extensions.bzl",
@@ -26,7 +28,7 @@ register_toolchains("@androidsdk//:sdk-toolchain", "@androidsdk//:all")
 # Maven dependencies
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 maven.install(
-    known_contributing_modules = ["appinventor", "bazel_worker_java"],
+    known_contributing_modules = ["appinventor", "bazel_worker_java", "protobuf"],
     artifacts = [
         "org.json:json:20220320",
         "args4j:args4j:2.0.22",
@@ -73,4 +75,4 @@ maven.install(
 use_repo(maven, "maven")
 
 # Jar Jar dependencies
-bazel_dep(name = "bazel_jar_jar", version = "0.1.7")
+bazel_dep(name = "bazel_jar_jar", version = "0.1.15")

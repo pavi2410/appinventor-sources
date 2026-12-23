@@ -1,12 +1,8 @@
 build --nojava_header_compilation
-
-# Enable Bzlmod for Bazel 8 compatibility
-common --enable_bzlmod
-
-# Windows compatibility fixes for Bazel 8
-build --cpu=x64_windows
 build --tool_java_runtime_version=remotejdk_21
 
-# Disable C++ toolchain detection for Java-only builds
-build --action_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
-build --noincompatible_enable_cc_toolchain_resolution
+# Windows-only CPU override; Linux CI should use the host platform.
+build:windows --cpu=x64_windows
+
+# Bazel 9 prefers a prebuilt protoc when protobuf >= 33.4 is available.
+build --@protobuf//bazel/toolchains:prefer_prebuilt_protoc

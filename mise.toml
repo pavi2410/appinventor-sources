@@ -1,5 +1,5 @@
 [tools]
-bazel = "8"
+bazel = "9.4.0"
 buildifier = "latest"
 java = "11"
 

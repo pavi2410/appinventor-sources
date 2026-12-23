@@ -76,10 +76,11 @@ filegroup(
         ["closure-library/closure/goog/**/*.js"],
         exclude = [
             "closure-library/closure/goog/**/*_test.js",
-            "closure-library/closure/goog/**/test*.js", 
+            "closure-library/closure/goog/**/test*.js",
             "closure-library/closure/goog/**/*_perf.js",
             "closure-library/closure/goog/demos/**/*.js",
         ],
+        allow_empty = True,
     ),
     visibility = ["//appinventor/blocklyeditor:__pkg__"],
 )
