@@ -82,9 +82,8 @@ java_binary(
     name = "YaClientGwtCompiler",
     main_class = "com.google.gwt.dev.Compiler",
     jvm_flags = [
-        "-Xss4M",
-        "-Xmx6G",
-        "-Dfile.encoding=UTF-8",
+        "-Xss2M",
+        "-Xmx4G",
     ],
     runtime_deps = [
         # Same svg-before-gwt-user order as Ant YaClientApp.classpath.
