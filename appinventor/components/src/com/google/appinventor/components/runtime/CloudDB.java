@@ -834,7 +834,7 @@ public class CloudDB extends AndroidNonvisibleComponent implements Component,
 
     return value;
   }
-
+ 
   /**
    * Returns `true`{:.logic.block} if we are on the network and will likely be able to connect to
    * the `CloudDB` server.
