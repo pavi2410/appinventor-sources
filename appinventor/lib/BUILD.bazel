@@ -595,6 +595,9 @@ exports_files(
         "android/tools/bundletool-all-1.7.1.jar",
         "android/tools/dx.jar",
         "android/tools/d8.jar",
+        "proguard/proguard.jar",
+        "proguard/proguard.cfg",
+        "json/json.jar",
         "android/tools/linux/aapt",
         "android/tools/linux/aapt2",
         "android/tools/linux/zipalign",
@@ -607,7 +610,10 @@ exports_files(
         "android/tools/windows/zipalign",
         "android/tools/windows/libwinpthread-1.dll",
     ],
-    visibility = ["//appinventor/buildserver:__pkg__"],
+    visibility = [
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
 )
 
 filegroup(
