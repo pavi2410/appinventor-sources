@@ -1,0 +1,9 @@
+filegroup(
+    name = "srcs",
+    srcs = glob([
+        "src/**",
+        "youngandroidproject/**",
+        "assets/**",
+    ]),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)

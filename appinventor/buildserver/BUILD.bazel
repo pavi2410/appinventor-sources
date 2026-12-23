@@ -1,6 +1,7 @@
 load("@bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
 load("//appinventor:junit.bzl", "junit_tests")
+load(":companion.bzl", "run_py")
 load(":runtime.bzl", "merge_runtime_jar", "runtime_layout")
 
 java_import(
@@ -169,8 +170,128 @@ java_library(
 java_binary(
     name = "main",
     main_class = "com.google.appinventor.buildserver.Main",
-    jvm_flags = ["-Djava.awt.headless=true"],
+    jvm_flags = [
+        "-Djava.awt.headless=true",
+        "-Dfile.encoding=UTF-8",
+    ],
     runtime_deps = [":BuildServerLib"],
+)
+
+run_py(
+    name = "DebugKeystore",
+    script = "keystore.py",
+    args = ["$(location debug.keystore)"],
+    outs = ["debug.keystore"],
+)
+
+run_py(
+    name = "AiPlayAppZip",
+    script = "playzip.py",
+    srcs = [
+        ":DebugKeystore",
+        "//appinventor/aiplayapp:srcs",
+    ],
+    args = [
+        "$(location aiplayapp.zip)",
+        "$(location :DebugKeystore)",
+    ],
+    pass_srcs = True,
+    outs = ["aiplayapp.zip"],
+)
+
+run_binary(
+    name = "PlayApp",
+    tool = ":main",
+    srcs = [":AiPlayAppZip"],
+    args = [
+        "--childProcessRamMb",
+        "2048",
+        "--inputZipFile",
+        "$(location :AiPlayAppZip)",
+        "--userName",
+        "\"App Inventor\"",
+        "--isForCompanion",
+        "--outputDir",
+        "$(RULEDIR)/PlayApp",
+        "--dexCacheDir",
+        "$(RULEDIR)/PlayApp/dexCache",
+        "--ext",
+        "apk",
+    ],
+    out_dirs = ["PlayApp"],
+)
+
+run_binary(
+    name = "PlayAppAab",
+    tool = ":main",
+    srcs = [":AiPlayAppZip"],
+    args = [
+        "--childProcessRamMb",
+        "2048",
+        "--inputZipFile",
+        "$(location :AiPlayAppZip)",
+        "--userName",
+        "\"App Inventor\"",
+        "--isForCompanion",
+        "--outputDir",
+        "$(RULEDIR)/PlayAppAab",
+        "--dexCacheDir",
+        "$(RULEDIR)/PlayAppAab/dexCache",
+        "--ext",
+        "aab",
+    ],
+    out_dirs = ["PlayAppAab"],
+)
+
+run_binary(
+    name = "PlayAppExtras",
+    tool = ":main",
+    srcs = [":AiPlayAppZip"],
+    args = [
+        "--childProcessRamMb",
+        "2048",
+        "--inputZipFile",
+        "$(location :AiPlayAppZip)",
+        "--userName",
+        "\"App Inventor\"",
+        "--isForCompanion",
+        "--includeDangerousPermissions",
+        "--extensions",
+        "edu.mit.appinventor.companionextras.CompanionExtras",
+        "--outputDir",
+        "$(RULEDIR)/PlayAppExtras",
+        "--outputFileName",
+        "MITAI2Companion-full.apk",
+        "--dexCacheDir",
+        "$(RULEDIR)/PlayAppExtras/dexCache",
+    ],
+    out_dirs = ["PlayAppExtras"],
+)
+
+run_binary(
+    name = "Emulator",
+    tool = ":main",
+    srcs = [":AiPlayAppZip"],
+    args = [
+        "--childProcessRamMb",
+        "2048",
+        "--inputZipFile",
+        "$(location :AiPlayAppZip)",
+        "--userName",
+        "\"App Inventor\"",
+        "--isForCompanion",
+        "--isForEmulator",
+        "--includeDangerousPermissions",
+        "--extensions",
+        "edu.mit.appinventor.companionextras.CompanionExtras",
+        "--outputDir",
+        "$(RULEDIR)/Emulator",
+        "--outputFileName",
+        "Emulator.apk",
+        "--dexCacheDir",
+        "$(RULEDIR)/Emulator/dexCache",
+    ],
+    out_dirs = ["Emulator"],
 )
 
 java_binary(
