@@ -111,6 +111,13 @@ copy_file(
     out = "msg/i18n.java",
 )
 
+# index.jsp imports msg.i18n. Ant javacs this into WEB-INF/classes; Jetty also
+# loads it from WEB-INF/lib.
+java_library(
+    name = "MsgI18n",
+    srcs = [":CopyI18nJava"],
+)
+
 java_library(
     name = "YaClientGwtSrcs",
     resource_strip_prefix = "appinventor/appengine/src",
@@ -330,6 +337,7 @@ copy_to_directory(
         ":CopyCdnok",
         ":FilteredIndexJsp",
         ":GenerateBlocklyTranslation",
+        ":MsgI18n",
         "//appinventor/common:CommonUtils",
         "//appinventor/common:CommonVersion",
         "//appinventor/components:CommonConstants",
@@ -348,6 +356,7 @@ copy_to_directory(
     replace_prefixes = {
         "libAiShared.jar": "war/WEB-INF/lib/libAiShared.jar",
         "libAiServer.jar": "war/WEB-INF/lib/libAiServer.jar",
+        "libMsgI18n.jar": "war/WEB-INF/lib/libMsgI18n.jar",
         "appinventor/common/libCommonUtils.jar": "war/WEB-INF/lib/CommonUtils.jar",
         "appinventor/common/libCommonVersion.jar": "war/WEB-INF/lib/CommonVersion.jar",
         "appinventor/components/libCommonConstants.jar": "war/WEB-INF/lib/CommonConstants.jar",
