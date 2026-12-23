@@ -99,7 +99,7 @@ public class YailListTest {
 
   @Test
   public void testJsonStringOutputOfNumber() {
-    Object[] object = {new Integer(8), 9, 8.5};
+    Object[] object = {Integer.valueOf(8), 9, 8.5};
     YailList yailList = YailList.makeList(object);
     assertEquals("[8,9,8.5]", yailList.toJSONString());
   }
