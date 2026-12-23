@@ -53,9 +53,11 @@ java_import(
 
 exports_files([
     "blockly/blockly_compressed.js",
-    "blockly-plugins/block-lexical-variables-core-3.0.1.min.js",
+    "blockly-plugins/block-lexical-variables-core-pr88-05e2eb1.min.js",
+    "blockly-plugins/typeblocking-josmas-pr6-5ae0fc9.min.js",
+    "blockly-plugins/field-multilineinput-13.5.1.min.js",
+    "closure-compiler/base.js",
     "closure-compiler/closure-compiler-v20211201.jar",
-    "plovr/plovr.jar",
 ], visibility = ["//appinventor/blocklyeditor:__pkg__"])
 
 filegroup(
@@ -66,22 +68,25 @@ filegroup(
 
 filegroup(
     name = "block_lexical_variables_plugin",
-    srcs = ["blockly-plugins/block-lexical-variables-core-3.0.1.min.js"],
+    srcs = ["blockly-plugins/block-lexical-variables-core-pr88-05e2eb1.min.js"],
     visibility = ["//appinventor/blocklyeditor:__pkg__"],
 )
 
 filegroup(
-    name = "closure_library",
-    srcs = glob(
-        ["closure-library/closure/goog/**/*.js"],
-        exclude = [
-            "closure-library/closure/goog/**/*_test.js",
-            "closure-library/closure/goog/**/test*.js",
-            "closure-library/closure/goog/**/*_perf.js",
-            "closure-library/closure/goog/demos/**/*.js",
-        ],
-        allow_empty = True,
-    ),
+    name = "typeblocking_plugin",
+    srcs = ["blockly-plugins/typeblocking-josmas-pr6-5ae0fc9.min.js"],
+    visibility = ["//appinventor/blocklyeditor:__pkg__"],
+)
+
+filegroup(
+    name = "field_multilineinput_plugin",
+    srcs = ["blockly-plugins/field-multilineinput-13.5.1.min.js"],
+    visibility = ["//appinventor/blocklyeditor:__pkg__"],
+)
+
+filegroup(
+    name = "closure_compiler_base",
+    srcs = ["closure-compiler/base.js"],
     visibility = ["//appinventor/blocklyeditor:__pkg__"],
 )
 
@@ -109,15 +114,6 @@ java_binary(
 )
 
 java_binary(
-    name = "Plovr",
-    main_class = "org.plovr.cli.Main",
-    visibility = ["//appinventor/appengine:__pkg__"],
-    runtime_deps = [
-        "plovr/plovr-eba786b34df9.jar",
-    ],
-)
-
-java_binary(
     name = "KeyczarTool",
     main_class = "org.keyczar.KeyczarTool",
     visibility = ["//appinventor/appengine:__pkg__"],
@@ -135,7 +131,6 @@ java_import(
         "guava/error_prone_annotations-2.0.12.jar",
         "guava/j2objc-annotations-1.1.jar",
         "gwt_dragdrop/gwt-dnd-3.2.3.jar",
-        "gwt_incubator/gwt-incubator-20101117-r1766.jar",
         "gwt_query/gwtquery-1.5-beta1.jar",
         "charba/charba-2.5.jar",
     ],
