@@ -497,15 +497,52 @@ junit_tests(
     ],
 )
 
-# OdeTest extends GWTTestCase and needs the GWT JUnit shell plus gwt.args.
+# OdeTest extends GWTTestCase. Ant AiClientLibTests uses aij-prod=true
+# (-prod -gen -war). OdeTestMain sets gwt.args from TEST_TMPDIR.
+java_library(
+    name = "OdeTestSrcs",
+    resource_strip_prefix = "appinventor/appengine/tests",
+    resources = ["tests/com/google/appinventor/client/OdeTest.java"],
+)
+
 java_test(
     name = "OdeTest",
-    srcs = ["tests/com/google/appinventor/client/OdeTest.java"],
-    test_class = "com.google.appinventor.client.OdeTest",
-    tags = ["manual"],
+    srcs = [
+        "tests/com/google/appinventor/client/OdeTest.java",
+        "tests/com/google/appinventor/client/OdeTestMain.java",
+    ],
+    main_class = "com.google.appinventor.client.OdeTestMain",
+    use_testrunner = False,
+    size = "enormous",
+    jvm_flags = [
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
+        "--add-opens=java.base/java.io=ALL-UNNAMED",
+        "--add-opens=java.base/java.util=ALL-UNNAMED",
+        "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
+        "--add-opens=java.base/java.net=ALL-UNNAMED",
+        "-Djava.awt.headless=true",
+        "-Xmx2000m",
+    ],
     deps = [
         ":AiClientLib",
+        ":AiRebind",
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonConstants",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
         "//appinventor/lib:JUnit",
+        "//appinventor/lib:MockLibs",
+        # lib-gwt-svg must precede gwt-user, matching Ant AiClientLibTests.
+        "//appinventor/lib:LocalJarsForYaClientApp",
         "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
+    runtime_deps = [
+        ":OdeTestSrcs",
+        ":YaClientGwtSrcs",
+        ":YaClientGwtI18n",
     ],
 )
