@@ -3,6 +3,7 @@ exports_files([
     "java_outs.bzl",
     "junit.bzl",
     "PlayerApp/Base.lproj/LaunchScreen.storyboard",
+    "docs/html/static/css/appinventor.css",
 ])
 
 genrule(

@@ -1,5 +1,6 @@
 load("@bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@bazel_lib//lib:expand_template.bzl", "expand_template")
 load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
 load("//appinventor:junit.bzl", "junit_tests")
@@ -262,7 +263,29 @@ run_binary(
 
 filegroup(
     name = "War",
-    srcs = glob(["war/**"]),
+    srcs = glob(["war/**"], exclude = ["war/index.jsp"]),
+)
+
+copy_file(
+    name = "CopyAiBlockly",
+    src = "//appinventor/blocklyeditor:BlocklyCompile",
+    out = "ode-assets/aiblockly-0.nocache.js",
+)
+
+copy_file(
+    name = "CopyCdnok",
+    src = "extra/cdnok.js",
+    out = "ode-assets/cdnok.js",
+)
+
+expand_template(
+    name = "FilteredIndexJsp",
+    template = "war/index.jsp",
+    out = "filtered/index.jsp",
+    substitutions = {
+        "@blocklyeditor_BlocklyChecksum@": "0.nocache",
+        "@blocklyeditor_isRelease@": "false",
+    },
 )
 
 filegroup(
@@ -295,6 +318,7 @@ run_binary(
 copy_to_directory(
     name = "MakeWar",
     allow_overwrites = True,
+    exclude_srcs_patterns = ["**/i18n.java"],
     srcs = [
         ":AiServer",
         ":AiShared",
@@ -302,6 +326,10 @@ copy_to_directory(
         ":YaClientApp",
         ":Keystore",
         ":War",
+        ":CopyAiBlockly",
+        ":CopyCdnok",
+        ":FilteredIndexJsp",
+        ":GenerateBlocklyTranslation",
         "//appinventor/common:CommonUtils",
         "//appinventor/common:CommonVersion",
         "//appinventor/components:CommonConstants",
@@ -313,6 +341,9 @@ copy_to_directory(
         "//appinventor/lib:FontAwesomeAssets",
         "//appinventor/lib:closure_compiler_base",
         "//appinventor/lib:WarLibs",
+        "//appinventor:docs/html/static/css/appinventor.css",
+        "src/com/google/appinventor/images/canvas.png",
+        "src/com/google/appinventor/images/help.png",
     ],
     replace_prefixes = {
         "libAiShared.jar": "war/WEB-INF/lib/libAiShared.jar",
@@ -320,8 +351,9 @@ copy_to_directory(
         "appinventor/common/libCommonUtils.jar": "war/WEB-INF/lib/CommonUtils.jar",
         "appinventor/common/libCommonVersion.jar": "war/WEB-INF/lib/CommonVersion.jar",
         "appinventor/components/libCommonConstants.jar": "war/WEB-INF/lib/CommonConstants.jar",
-        "appinventor/lib/appengine/": "war/WEB-INF/lib/",
-        "appinventor/lib/bouncycastle/": "war/WEB-INF/lib/",
+        "appinventor/lib/appengine/geronimo-jpa_3.0_spec-1.1.1.jar": "war/WEB-INF/lib/geronimo-jpa_3.0_spec-1.1.1.jar",
+        "appinventor/lib/bouncycastle/bcprov-jdk15to18-166.jar": "war/WEB-INF/lib/bcprov-jdk15to18-166.jar",
+        "appinventor/lib/bouncycastle/bcpkix-jdk15to18-166.jar": "war/WEB-INF/lib/bcpkix-jdk15to18-166.jar",
         "appinventor/lib/c3p0/": "war/WEB-INF/lib/",
         "appinventor/lib/commons-codec/": "war/WEB-INF/lib/",
         "appinventor/lib/commons-fileupload/": "war/WEB-INF/lib/",
@@ -329,23 +361,57 @@ copy_to_directory(
         "appinventor/lib/commons-lang3/": "war/WEB-INF/lib/",
         "appinventor/lib/dd-plist/": "war/WEB-INF/lib/",
         "appinventor/lib/findbugs/": "war/WEB-INF/lib/",
-        "appinventor/lib/firebase/": "war/WEB-INF/lib/",
-        "appinventor/lib/gcs/": "war/WEB-INF/lib/",
-        "appinventor/lib/gson/": "war/WEB-INF/lib/",
-        "appinventor/lib/guava/": "war/WEB-INF/lib/",
-        "appinventor/lib/gwt/2.8.1-patched/": "war/WEB-INF/lib/",
-        "appinventor/lib/javamail/": "war/WEB-INF/lib/",
-        "appinventor/lib/jedis/": "war/WEB-INF/lib/",
-        "appinventor/lib/json/": "war/WEB-INF/lib/",
-        "appinventor/lib/keyczar/": "war/WEB-INF/lib/",
-        "appinventor/lib/log4j/": "war/WEB-INF/lib/",
-        "appinventor/lib/oauth/": "war/WEB-INF/lib/",
+        "appinventor/lib/firebase/firebase-token-generator-2.0.0.jar": "war/WEB-INF/lib/firebase-token-generator-2.0.0.jar",
+        "appinventor/lib/gcs/jackson-core-2.1.3.jar": "war/WEB-INF/lib/jackson-core-2.1.3.jar",
+        "appinventor/lib/gcs/google-api-client-1.22.0.jar": "war/WEB-INF/lib/google-api-client-1.22.0.jar",
+        "appinventor/lib/gcs/google-api-client-jackson2-1.20.0.jar": "war/WEB-INF/lib/google-api-client-jackson2-1.20.0.jar",
+        "appinventor/lib/gcs/google-http-client-1.22.0.jar": "war/WEB-INF/lib/google-http-client-1.22.0.jar",
+        "appinventor/lib/gcs/google-http-client-jackson-1.22.0.jar": "war/WEB-INF/lib/google-http-client-jackson-1.22.0.jar",
+        "appinventor/lib/gcs/google-http-client-jackson2-1.22.0.jar": "war/WEB-INF/lib/google-http-client-jackson2-1.22.0.jar",
+        "appinventor/lib/gcs/google-api-services-storage-v1-rev91-1.22.0.jar": "war/WEB-INF/lib/google-api-services-storage-v1-rev91-1.22.0.jar",
+        "appinventor/lib/gcs/httpclient-4.0.1.jar": "war/WEB-INF/lib/httpclient-4.0.1.jar",
+        "appinventor/lib/gcs/joda-time-2.6.jar": "war/WEB-INF/lib/joda-time-2.6.jar",
+        "appinventor/lib/gson/gson-2.1.jar": "war/WEB-INF/lib/gson-2.1.jar",
+        "appinventor/lib/guava/guava-20.0.jar": "war/WEB-INF/lib/guava-20.0.jar",
+        "appinventor/lib/gwt/2.8.1-patched/gwt-servlet.jar": "war/WEB-INF/lib/gwt-servlet.jar",
+        "appinventor/lib/gwt/2.8.1-patched/gwt-servlet-deps.jar": "war/WEB-INF/lib/gwt-servlet-deps.jar",
+        "appinventor/lib/javamail/javax.mail.jar": "war/WEB-INF/lib/javax.mail.jar",
+        "appinventor/lib/javamail/javax.activation-1.2.0.jar": "war/WEB-INF/lib/javax.activation-1.2.0.jar",
+        "appinventor/lib/jedis/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar": "war/WEB-INF/lib/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar",
+        "appinventor/lib/json/json.jar": "war/WEB-INF/lib/json.jar",
+        "appinventor/lib/keyczar/keyczar-0.66-080111-java-1.6.jar": "war/WEB-INF/lib/keyczar-0.66-080111-java-1.6.jar",
+        "appinventor/lib/log4j/log4j-1.2.16.jar": "war/WEB-INF/lib/log4j-1.2.16.jar",
+        "appinventor/lib/oauth/google-oauth-client-1.22.0.jar": "war/WEB-INF/lib/google-oauth-client-1.22.0.jar",
         "appinventor/lib/objectify-3.1/": "war/WEB-INF/lib/",
         "appinventor/lib/owasp/": "war/WEB-INF/lib/",
         "appinventor/lib/postgresql-jdbc/": "war/WEB-INF/lib/",
-        "appinventor/lib/protobuf/": "war/WEB-INF/lib/",
+        "appinventor/lib/protobuf/protobuf-java-4.28.1.jar": "war/WEB-INF/lib/protobuf-java-4.28.1.jar",
         "appinventor/lib/sqlite-jdbc/": "war/WEB-INF/lib/",
         "ode/": "war/ode/",
+        "ode-assets/": "war/ode/",
+        "messages.nocache.js": "war/ode/messages.nocache.js",
+        "messages_ca.nocache.js": "war/ode/messages_ca.nocache.js",
+        "messages_de.nocache.js": "war/ode/messages_de.nocache.js",
+        "messages_es.nocache.js": "war/ode/messages_es.nocache.js",
+        "messages_fr.nocache.js": "war/ode/messages_fr.nocache.js",
+        "messages_he.nocache.js": "war/ode/messages_he.nocache.js",
+        "messages_hu.nocache.js": "war/ode/messages_hu.nocache.js",
+        "messages_hy.nocache.js": "war/ode/messages_hy.nocache.js",
+        "messages_it.nocache.js": "war/ode/messages_it.nocache.js",
+        "messages_ja.nocache.js": "war/ode/messages_ja.nocache.js",
+        "messages_ko.nocache.js": "war/ode/messages_ko.nocache.js",
+        "messages_lt.nocache.js": "war/ode/messages_lt.nocache.js",
+        "messages_nl.nocache.js": "war/ode/messages_nl.nocache.js",
+        "messages_pl.nocache.js": "war/ode/messages_pl.nocache.js",
+        "messages_pt.nocache.js": "war/ode/messages_pt.nocache.js",
+        "messages_pt_BR.nocache.js": "war/ode/messages_pt_BR.nocache.js",
+        "messages_ru.nocache.js": "war/ode/messages_ru.nocache.js",
+        "messages_sv.nocache.js": "war/ode/messages_sv.nocache.js",
+        "messages_tr.nocache.js": "war/ode/messages_tr.nocache.js",
+        "messages_uk.nocache.js": "war/ode/messages_uk.nocache.js",
+        "messages_zh_CN.nocache.js": "war/ode/messages_zh_CN.nocache.js",
+        "messages_zh_TW.nocache.js": "war/ode/messages_zh_TW.nocache.js",
+        "filtered/index.jsp": "war/index.jsp",
         "war/": "war/",
         "appinventor/blocklyeditor/media/ai2blockly.css": "war/static/css/ai2blockly.css",
         "appinventor/blocklyeditor/media/blockly.css": "war/static/css/blockly.css",
@@ -353,7 +419,10 @@ copy_to_directory(
         "appinventor/lib/blockly/media/": "war/static/media/",
         "appinventor/lib/leaflet/": "war/static/leaflet/",
         "appinventor/lib/font-awesome/": "war/static/font-awesome/",
-        "appinventor/lib/closure-compiler/base.js": "war/static/base.js",
+        "appinventor/lib/closure-compiler/base.js": "war/static/closure-compiler/base.js",
+        "appinventor/docs/html/static/css/appinventor.css": "war/static/css/appinventor.css",
+        "src/com/google/appinventor/images/canvas.png": "war/static/images/canvas.png",
+        "src/com/google/appinventor/images/help.png": "war/static/images/help.png",
         "authkey": "war/WEB-INF/authkey/",
         "keystore": "war/WEB-INF/keystore/",
     },
