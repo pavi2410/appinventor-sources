@@ -546,3 +546,15 @@ java_test(
         ":YaClientGwtI18n",
     ],
 )
+
+filegroup(
+    name = "BlocklyPluginJs",
+    srcs = [
+        "war/static/js/scroll-options-13.5.1.min.js",
+        "war/static/js/workspace-search-13.5.1.min.js",
+        "war/static/js/block-dynamic-connection-13.5.1.min.js",
+        "war/static/js/blockly-field-colour-13.5.1.min.js",
+        "war/static/js/workspace-multiselect-pr154-4ae05c1.min.js",
+    ],
+    visibility = ["//appinventor/blocklyeditor:__pkg__"],
+)

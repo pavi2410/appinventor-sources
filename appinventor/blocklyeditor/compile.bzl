@@ -1,15 +1,22 @@
 """Cross-platform Blockly Closure compile."""
 
-_SKIP_JS = (
+_SKIP_BASENAMES = (
     "blockly_compressed.js",
-    "block-lexical-variables",
-    "typeblocking-",
-    "field-multilineinput",
     "base.js",
 )
 
+_SKIP_PATH_TOKENS = (
+    "block-lexical-variables",
+    "typeblocking-",
+    "field-multilineinput",
+)
+
 def _skip(path):
-    for token in _SKIP_JS:
+    # Match basenames exactly so *_database.js is not treated as base.js.
+    base = path.split("/")[-1]
+    if base in _SKIP_BASENAMES:
+        return True
+    for token in _SKIP_PATH_TOKENS:
         if token in path:
             return True
     return False

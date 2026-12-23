@@ -26,3 +26,7 @@ bazel-bin/
 bazel-out/
 bazel-testlogs/
 bazel-appinventor-sources/
+
+# Local pnpm install for Blockly Web Test Runner (Bazel uses pnpm-lock.yaml)
+node_modules/
+appinventor/blocklyeditor/wtr/node_modules/

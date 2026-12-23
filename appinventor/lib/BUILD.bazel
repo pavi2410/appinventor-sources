@@ -499,7 +499,10 @@ filegroup(
 filegroup(
     name = "BlocklyMsgJson",
     srcs = glob(["blockly/msg/json/*.json"]),
-    visibility = ["//appinventor/appengine:__pkg__"],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
+    ],
 )
 
 filegroup(

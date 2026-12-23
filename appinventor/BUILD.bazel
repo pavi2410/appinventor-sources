@@ -16,5 +16,8 @@ genrule(
         mkdir -p $(RULEDIR)/build/components
         cp $$tmp/simple_components.json $(RULEDIR)/build/components/simple_components.json
     """,
-    visibility = ["//appinventor/appengine:__pkg__"],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
+    ],
 )

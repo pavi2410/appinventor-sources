@@ -1,3 +1,5 @@
+load("@aspect_rules_js//js:defs.bzl", "js_test")
+load("@bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
 load("//appinventor:junit.bzl", "JVM_OPENS")
 load("//appinventor/blocklyeditor:compile.bzl", "blockly_compile")
@@ -77,7 +79,79 @@ java_binary(
     runtime_deps = [":BlocklyEvalTestBuilderLib"],
 )
 
-# Ant runs BlocklyEvalTestBuilder, then Karma + Firefox against the Ant output
-# layout in karma.conf.js. Those JS tests stay on the Ant path until a Bazel
-# Karma harness exists.
+genrule(
+    name = "ComponentTypesJs",
+    srcs = ["//appinventor:StageSimpleComponentsJson"],
+    outs = ["component-types.js"],
+    cmd = """
+        printf 'var componentTypeJson = \\n' > $@
+        cat $(location //appinventor:StageSimpleComponentsJson) >> $@
+    """,
+)
+
+genrule(
+    name = "BlocklyMessages",
+    srcs = [
+        ":AiBlocklyMsgJson",
+        "//appinventor/lib:BlocklyMsgJson",
+    ],
+    outs = ["messages.nocache.js"],
+    tools = [":BlocklyTranslationGenerator"],
+    cmd = """
+        tmp=$$(mktemp -d)
+        ai=$$(dirname $$(echo $(locations :AiBlocklyMsgJson) | awk '{print $$1}'))
+        bk=$$(dirname $$(echo $(locations //appinventor/lib:BlocklyMsgJson) | awk '{print $$1}'))
+        $(location :BlocklyTranslationGenerator) $$ai $$bk $$tmp false
+        cp $$tmp/messages.nocache.js $@
+    """,
+)
+
+run_binary(
+    name = "BlocklyEvalTestJs",
+    tool = ":BlocklyEvalTestBuilder",
+    srcs = glob(["tests/com/google/appinventor/blocklyeditor/data/**"]),
+    outs = ["BlocklyEvalTest.js"],
+    args = [
+        "appinventor/blocklyeditor/tests/com/google/appinventor/blocklyeditor/data",
+        "$(execpath :BlocklyEvalTest.js)",
+    ],
+)
+
+js_test(
+    name = "BlocklyJsTests",
+    size = "large",
+    timeout = "long",
+    chdir = "",
+    copy_data_to_bin = False,
+    data = [
+        ":BlocklyCompile",
+        ":BlocklyEvalTestJs",
+        ":BlocklyMedia",
+        ":BlocklyMediaCss",
+        ":BlocklyMessages",
+        ":ComponentTypesJs",
+        "//appinventor/blocklyeditor/wtr:wtr_lib",
+        "//appinventor/blocklyeditor/wtr:node_modules/@web/test-runner",
+        "//appinventor/blocklyeditor/wtr:node_modules/@web/test-runner-playwright",
+        "//appinventor/blocklyeditor/wtr:node_modules/chai",
+        "//appinventor/blocklyeditor/wtr:node_modules/mocha",
+        "//appinventor/blocklyeditor/wtr:node_modules/playwright",
+        "//appinventor/appengine:BlocklyPluginJs",
+        "//appinventor/lib:closure_compiler_base",
+        "@playwright//:firefox",
+        "@playwright//:chromium-headless-shell",
+    ] + glob([
+        "tests/index.js",
+        "tests/testCommon.js",
+        "tests/com/google/appinventor/mocha/*.js",
+        "tests/com/google/appinventor/blocklyeditor/*.js",
+    ]),
+    entry_point = "wtr_test.mjs",
+    env = {
+        "WTR_BROWSER": "firefox",
+        "PLAYWRIGHT_BROWSERS_PATH": "$(rootpath @playwright//:firefox)/../",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
+    },
+    tags = ["no-sandbox"],
+)
 
