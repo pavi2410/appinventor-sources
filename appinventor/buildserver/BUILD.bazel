@@ -4,6 +4,8 @@ load("//appinventor:junit.bzl", "junit_tests")
 load(":companion.bzl", "run_py")
 load(":runtime.bzl", "merge_runtime_jar", "runtime_layout")
 
+exports_files(["src/com/google/appinventor/buildserver/resources/runtime.scm"])
+
 java_import(
     name = "BuildServerJars",
     jars = glob(["lib/*.jar"]),

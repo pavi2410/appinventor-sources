@@ -1,13 +1,20 @@
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag")
 
 # Package root for shared Bazel helpers.
+load("//appinventor:ios.bzl", "xcodebuild_stamp")
+
 exports_files([
     "java_outs.bzl",
     "junit.bzl",
     "package.bzl",
     "standalone_zip.py",
+    "ios.bzl",
+    "ios_test.sh",
     "PlayerApp/Base.lproj/LaunchScreen.storyboard",
     "docs/html/static/css/appinventor.css",
+    "AppInventor.xcworkspace/contents.xcworkspacedata",
+    "Podfile",
+    "Podfile.lock",
 ])
 
 # Ant -Drelease=true / -Dlocal.services= / -Dlocale= / -DsourceMaps=true
@@ -127,4 +134,24 @@ genrule(
         "no-sandbox",
     ],
     visibility = ["//visibility:public"],
+)
+
+# Ant iOS aliases. Native SchemeKit lives under //appinventor/schemekit.
+# CocoaPods-backed targets are macOS-only xcodebuild stamps.
+alias(
+    name = "ios",
+    actual = "//appinventor/aicompanionapp:AICompanionApp",
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "iostests",
+    actual = "//appinventor/schemekit:SchemeKitTests",
+    visibility = ["//visibility:public"],
+)
+
+xcodebuild_stamp(
+    name = "PlayerApp",
+    scheme = "PlayerApp",
+    sdk = "iphoneos",
 )

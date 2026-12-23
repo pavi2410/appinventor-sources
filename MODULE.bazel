@@ -6,7 +6,16 @@ module(
 # Core Bazel dependencies
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_java", version = "9.3.0")
-bazel_dep(name = "rules_cc", version = "0.2.17")
+
+# apple_support must be declared before rules_cc so Apple toolchains register first.
+bazel_dep(name = "apple_support", version = "2.14.0")
+bazel_dep(name = "platforms", version = "1.1.0")
+
+# apple_support 2.14.0 / rules_apple 5.5.0 resolve rules_cc to 0.2.30.
+bazel_dep(name = "rules_cc", version = "0.2.30")
+bazel_dep(name = "rules_swift", version = "4.5.0")
+bazel_dep(name = "rules_apple", version = "5.5.0")
+bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "rules_jvm_external", version = "6.9")
 bazel_dep(name = "bazel_lib", version = "3.9.0")
 bazel_dep(name = "rules_pkg", version = "1.1.0")
@@ -15,12 +24,14 @@ bazel_dep(name = "protobuf", version = "33.4")
 
 remote_android_extensions = use_extension(
     "@rules_android//bzlmod_extensions:android_extensions.bzl",
-    "remote_android_tools_extensions")
+    "remote_android_tools_extensions",
+)
 use_repo(remote_android_extensions, "android_tools")
 
 android_sdk_repository_extension = use_extension(
     "@rules_android//rules/android_sdk_repository:rule.bzl",
-    "android_sdk_repository_extension")
+    "android_sdk_repository_extension",
+)
 android_sdk_repository_extension.configure(api_level = 36)
 use_repo(android_sdk_repository_extension, "androidsdk")
 
@@ -37,18 +48,18 @@ bazel_dep(name = "rules_playwright", version = "0.5.3")
 npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")
 npm.npm_translate_lock(
     name = "npm",
-    pnpm_lock = "//appinventor/blocklyeditor/wtr:pnpm-lock.yaml",
     data = ["//appinventor/blocklyeditor/wtr:package.json"],
+    pnpm_lock = "//appinventor/blocklyeditor/wtr:pnpm-lock.yaml",
 )
 use_repo(npm, "npm")
 
 playwright = use_extension("@rules_playwright//playwright:extensions.bzl", "playwright")
 playwright.repo(
     name = "playwright",
-    playwright_version = "1.53.2",
     integrity_path_map = {
         "builds/firefox/1488/firefox-ubuntu-24.04.zip": "sha256-c0mSvl8iY8RZsZQdApzNzLoVWIh/hCFZTDyv9tj+TIw=",
         "builds/chromium/1179/chromium-headless-shell-ubuntu-24.04.zip": "sha256-HY16amvxYAMVtQJCrXeK0PLkseIz3ti5tmEi9zXlJZs=",
     },
+    playwright_version = "1.53.2",
 )
 use_repo(playwright, "playwright")

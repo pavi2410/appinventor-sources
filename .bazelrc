@@ -32,3 +32,9 @@ build --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
 
 # Ant -Drelease=true: YaClient, GWT -optimize 9, Blockly SIMPLE, cache filenames.
 build:release --//appinventor:release=true
+
+# Optional Apple Silicon iOS simulator builds. Not enabled by default so
+# Linux/macOS Java graphs stay unchanged. Invoke with --config=ios.
+build:ios --apple_platform_type=ios
+build:ios --ios_multi_cpus=sim_arm64
+build:ios --ios_minimum_os=15.0
