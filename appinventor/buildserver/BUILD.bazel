@@ -296,6 +296,7 @@ run_binary(
 
 java_binary(
     name = "server",
+    visibility = ["//visibility:public"],
     main_class = "com.google.appinventor.buildserver.BuildServer",
     jvm_flags = [
         "-Djava.awt.headless=true",

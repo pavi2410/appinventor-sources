@@ -1,10 +1,57 @@
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag")
+
 # Package root for shared Bazel helpers.
 exports_files([
     "java_outs.bzl",
     "junit.bzl",
+    "package.bzl",
+    "standalone_zip.py",
     "PlayerApp/Base.lproj/LaunchScreen.storyboard",
     "docs/html/static/css/appinventor.css",
 ])
+
+# Ant -Drelease=true / -Dlocal.services= / -Dlocale= / -DsourceMaps=true
+bool_flag(
+    name = "release",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "release_mode",
+    flag_values = {"//appinventor:release": "True"},
+    visibility = ["//visibility:public"],
+)
+
+bool_flag(
+    name = "local_services",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+string_flag(
+    name = "locale",
+    build_setting_default = "",
+    visibility = ["//visibility:public"],
+)
+
+bool_flag(
+    name = "source_maps",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+# Ant YaClientApp release uses -localWorkers 8.
+string_flag(
+    name = "gwt_local_workers",
+    build_setting_default = "8",
+    visibility = ["//visibility:public"],
+)
+
+exports_files(
+    ["standalone_zip.py"],
+    visibility = ["//visibility:public"],
+)
 
 genrule(
     name = "StageSimpleComponentsJson",
