@@ -6,6 +6,7 @@ build --tool_java_runtime_version=remotejdk_21
 build --java_runtime_version=remotejdk_21
 # Match Ant javac by disabling Error Prone checks on existing sources.
 build --javacopt=-XepDisableAllChecks
+build --host_javacopt=-XepDisableAllChecks
 
 # Windows-only CPU override. A global --cpu=x64_windows breaks Linux/macOS CI.
 build:windows --cpu=x64_windows

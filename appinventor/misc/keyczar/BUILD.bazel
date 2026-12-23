@@ -1,0 +1,11 @@
+load("@rules_java//java:defs.bzl", "java_binary")
+
+java_binary(
+    name = "KeyczarInit",
+    srcs = ["KeyczarInit.java"],
+    main_class = "keyczar.KeyczarInit",
+    visibility = ["//appinventor/appengine:__pkg__"],
+    deps = [
+        "//appinventor/lib:KeyczarToolJar",
+    ],
+)

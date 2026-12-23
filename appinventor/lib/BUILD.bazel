@@ -99,7 +99,10 @@ filegroup(
 filegroup(
     name = "closure_compiler_base",
     srcs = ["closure-compiler/base.js"],
-    visibility = ["//appinventor/blocklyeditor:__pkg__"],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
+    ],
 )
 
 java_import(
@@ -119,6 +122,10 @@ java_binary(
 java_binary(
     name = "GwtCompiler",
     main_class = "com.google.gwt.dev.Compiler",
+    jvm_flags = [
+        "-Xss2M",
+        "-Xmx4G",
+    ],
     visibility = ["//appinventor/appengine:__pkg__"],
     runtime_deps = [
         ":LocalJarsForGwtSdk",
@@ -240,7 +247,10 @@ java_import(
 java_import(
     name = "KeyczarToolJar",
     jars = ["keyczar/KeyczarTool.jar"],
-    visibility = ["//appinventor/appengine:__pkg__"],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/misc/keyczar:__pkg__",
+    ],
 )
 
 java_import(

@@ -1,5 +1,6 @@
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
 load("//appinventor:junit.bzl", "JVM_OPENS")
+load("//appinventor/blocklyeditor:compile.bzl", "blockly_compile")
 
 java_binary(
     name = "BlocklyTranslationGenerator",
@@ -14,66 +15,18 @@ java_binary(
     ],
 )
 
-genrule(
+blockly_compile(
     name = "BlocklyCompile",
-    srcs = [
+    srcs = glob(["src/**/*.js"]),
+    libs = [
         "//appinventor/lib:blockly_compressed",
         "//appinventor/lib:block_lexical_variables_plugin",
         "//appinventor/lib:typeblocking_plugin",
         "//appinventor/lib:field_multilineinput_plugin",
-        "//appinventor/lib:closure_compiler_base",
-    ] + glob([
-        "src/**/*.js",
-    ]),
-    outs = [
-        "blockly-all.js",
-        # "blockly-all.js.map",
     ],
-    cmd_bash = """
-        flagfile=$$(mktemp)
-        echo --compilation_level BUNDLE > $$flagfile
-        echo --language_in ECMASCRIPT_NEXT >> $$flagfile
-        echo --language_out ECMASCRIPT_NEXT >> $$flagfile
-        echo --js_output_file $(location blockly-all.js) >> $$flagfile
-        echo --js $(location //appinventor/lib:blockly_compressed) >> $$flagfile
-        echo --js $(location //appinventor/lib:block_lexical_variables_plugin) >> $$flagfile
-        echo --js $(location //appinventor/lib:typeblocking_plugin) >> $$flagfile
-        echo --js $(location //appinventor/lib:field_multilineinput_plugin) >> $$flagfile
-        for f in $(SRCS); do
-          case "$$f" in
-            *blockly_compressed.js|*block-lexical-variables*|*typeblocking-*|*field-multilineinput*|*base.js) ;;
-            *.js) echo --js $$f >> $$flagfile ;;
-          esac
-        done
-        echo --js $(location //appinventor/lib:closure_compiler_base) >> $$flagfile
-        echo --entry_point=goog:AI.Blockly.BlocklyEditor >> $$flagfile
-        echo --charset UTF-8 >> $$flagfile
-        echo --dependency_mode=PRUNE_LEGACY >> $$flagfile
-        $(location //appinventor/lib:ClosureCompiler) --flagfile $$flagfile
-    """,
-    cmd_bat = """
-        echo --compilation_level BUNDLE > closure_args.txt
-        echo --language_in ECMASCRIPT_NEXT >> closure_args.txt
-        echo --language_out ECMASCRIPT_NEXT >> closure_args.txt
-        echo --js_output_file $(location blockly-all.js) >> closure_args.txt
-        echo --js $(location //appinventor/lib:blockly_compressed) >> closure_args.txt
-        echo --js $(location //appinventor/lib:block_lexical_variables_plugin) >> closure_args.txt
-        echo --js $(location //appinventor/lib:typeblocking_plugin) >> closure_args.txt
-        echo --js $(location //appinventor/lib:field_multilineinput_plugin) >> closure_args.txt
-        for %%f in ($(SRCS)) do (
-            echo %%f | findstr /v "blockly_compressed.js" | findstr /v "block-lexical-variables" | findstr /v "typeblocking-" | findstr /v "field-multilineinput" | findstr /v "base.js" > nul && (
-                echo --js %%f >> closure_args.txt
-            )
-        )
-        echo --js $(location //appinventor/lib:closure_compiler_base) >> closure_args.txt
-        echo --entry_point=goog:AI.Blockly.BlocklyEditor >> closure_args.txt
-        echo --charset UTF-8 >> closure_args.txt
-        echo --dependency_mode=PRUNE_LEGACY >> closure_args.txt
-        $(location //appinventor/lib:ClosureCompiler) --flagfile closure_args.txt
-    """,
-    tools = [
-        "//appinventor/lib:ClosureCompiler",
-    ],
+    base = "//appinventor/lib:closure_compiler_base",
+    compiler = "//appinventor/lib:ClosureCompiler",
+    out = "blockly-all.js",
     visibility = ["//appinventor/appengine:__pkg__"],
 )
 

@@ -1,5 +1,6 @@
 load("@bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
 load("//appinventor:junit.bzl", "junit_tests")
 
@@ -75,82 +76,144 @@ java_library(
     ],
 )
 
-genrule(
+java_binary(
+    name = "YaClientGwtCompiler",
+    main_class = "com.google.gwt.dev.Compiler",
+    jvm_flags = [
+        "-Xss2M",
+        "-Xmx4G",
+    ],
+    runtime_deps = [
+        ":AiClientLib",
+        ":AiRebind",
+        ":YaClientGwtSrcs",
+        ":YaClientGwtI18n",
+        "//appinventor/common:CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:LocalJarsForYaClientApp",
+    ],
+    data = [
+        "//appinventor/blocklyeditor:BlocklyCompile",
+    ],
+)
+
+copy_file(
+    name = "CopyI18nJava",
+    src = "i18n.java",
+    out = "msg/i18n.java",
+)
+
+java_library(
+    name = "YaClientGwtSrcs",
+    resource_strip_prefix = "appinventor/appengine/src",
+    resources = glob(
+        [
+            "src/com/google/appinventor/client/**/*.java",
+            "src/com/google/appinventor/shared/**/*.java",
+            "src/**/*.gwt.xml",
+            "src/**/*.ui.xml",
+            "src/**/*.css",
+            "src/**/*.png",
+            "src/**/*.gif",
+            "src/**/*.properties",
+            "src/**/*.json",
+            "src/**/*.js",
+        ],
+        exclude = [
+            "src/com/google/appinventor/client/widgets/*Parser.java",
+        ],
+    ) + [
+        "src/com/google/appinventor/simple_components.json",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentEventTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentInfoTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentMethodTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentPropertyTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentTranslationTable.java",
+    ],
+)
+
+java_library(
+    name = "YaClientGwtI18n",
+    resource_strip_prefix = "appinventor/appengine",
+    resources = [":CopyI18nJava"],
+)
+
+run_binary(
     name = "YaClientApp",
+    tool = ":YaClientGwtCompiler",
     srcs = [
         ":AiClientLib",
         ":AiRebind",
         "//appinventor/blocklyeditor:BlocklyCompile",
         "//appinventor/common:CommonUtils",
-        "//appinventor/common:CommonVersion", 
+        "//appinventor/common:CommonVersion",
         "//appinventor/components:CommonConstants",
+    ],
+    args = [
+        "-war",
+        "$(RULEDIR)",
+        "-logLevel",
+        "INFO",
+        "-style",
+        "pretty",
+        "com.google.appinventor.YaClient-dev",
     ],
     outs = [
         "ode/ode.nocache.js",
         "ode/compilation-mappings.txt",
     ],
-    cmd_bash = """
-        $(location //appinventor/lib:GwtCompiler) \\
-            -Xss2M -Xmx4G \\
-            -war $(RULEDIR) \\
-            -logLevel INFO \\
-            -style pretty \\
-            com.google.appinventor.YaClient-dev
-    """,
-    cmd_bat = """
-        $(location //appinventor/lib:GwtCompiler) ^
-            -Xss2M -Xmx4G ^
-            -war $(RULEDIR) ^
-            -logLevel INFO ^
-            -style pretty ^
-            com.google.appinventor.YaClient-dev
-    """,
-    tools = [
-        "//appinventor/lib:GwtCompiler",
-    ],
 )
 
-genrule(
-    name = "GeneratedFilesFromComponents",
+java_binary(
+    name = "Unzip",
+    srcs = ["tools/Unzip.java"],
+    main_class = "tools.Unzip",
+)
+
+_COMPONENT_GEN_FILES = [
+    "ComponentEventTranslations.java",
+    "ComponentInfoTranslations.java",
+    "ComponentMethodTranslations.java",
+    "ComponentPropertyTranslations.java",
+    "ComponentTranslationTable.java",
+    "simple_components.json",
+]
+
+run_binary(
+    name = "ExtractComponentGenSrc",
+    tool = ":Unzip",
     srcs = ["//appinventor/components:AndroidRuntimeGenSrc"],
-    outs = [
-        "src/com/google/appinventor/client/ComponentEventTranslations.java",
-        "src/com/google/appinventor/client/ComponentInfoTranslations.java",
-        "src/com/google/appinventor/client/ComponentMethodTranslations.java",
-        "src/com/google/appinventor/client/ComponentPropertyTranslations.java",
-        "src/com/google/appinventor/client/ComponentTranslationTable.java",
+    args = [
+        "$(location //appinventor/components:AndroidRuntimeGenSrc)",
+        "$(RULEDIR)/gensrc",
+    ] + _COMPONENT_GEN_FILES,
+    outs = ["gensrc/" + name for name in _COMPONENT_GEN_FILES],
+)
+
+[
+    copy_file(
+        name = "Copy" + name.replace(".", ""),
+        src = "gensrc/" + name,
+        out = (
+            "src/com/google/appinventor/simple_components.json" if name.endswith(".json") else "src/com/google/appinventor/client/editor/simple/components/i18n/" + name
+        ),
+    )
+    for name in _COMPONENT_GEN_FILES
+]
+
+filegroup(
+    name = "GeneratedFilesFromComponents",
+    srcs = [
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentEventTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentInfoTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentMethodTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentPropertyTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentTranslationTable.java",
         "src/com/google/appinventor/simple_components.json",
     ],
-    cmd_bash = """
-        tmp=$$(mktemp -d)
-        unzip -qo $(location //appinventor/components:AndroidRuntimeGenSrc) -d $$tmp
-        mkdir -p "$(RULEDIR)/src/com/google/appinventor/client" \
-                 "$(RULEDIR)/src/com/google/appinventor"
-        cp $$tmp/ComponentEventTranslations.java \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentEventTranslations.java"
-        cp $$tmp/ComponentInfoTranslations.java \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentInfoTranslations.java"
-        cp $$tmp/ComponentMethodTranslations.java \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentMethodTranslations.java"
-        cp $$tmp/ComponentPropertyTranslations.java \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentPropertyTranslations.java"
-        cp $$tmp/ComponentTranslationTable.java \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentTranslationTable.java"
-        cp $$tmp/simple_components.json \
-           "$(RULEDIR)/src/com/google/appinventor/simple_components.json"
-    """,
-    cmd_bat = """
-        mkdir unzip_tmp
-        jar xf $(location //appinventor/components:AndroidRuntimeGenSrc)
-        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor\\client"
-        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor"
-        copy /Y ComponentEventTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentEventTranslations.java"
-        copy /Y ComponentInfoTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentInfoTranslations.java"
-        copy /Y ComponentMethodTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentMethodTranslations.java"
-        copy /Y ComponentPropertyTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentPropertyTranslations.java"
-        copy /Y ComponentTranslationTable.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentTranslationTable.java"
-        copy /Y simple_components.json "$(RULEDIR)\\src\\com\\google\\appinventor\\simple_components.json"
-    """,
 )
 
 AI_BLOCKLY_MSG_DIR = "$(GENDIR)/../../../appinventor/blocklyeditor/src/msg/ai_blockly"
@@ -221,7 +284,16 @@ run_binary(
         #        "extra",
         "war",
     ],
-    tool = ":YaClientApp",
+    srcs = [
+        ":AiClientLib",
+        ":AiRebind",
+        ":YaClientApp",
+        "//appinventor/blocklyeditor:BlocklyCompile",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+    ],
+    tool = ":YaClientGwtCompiler",
 )
 
 filegroup(
@@ -235,57 +307,23 @@ filegroup(
     visibility = ["//appinventor/buildserver:__pkg__"],
 )
 
-genrule(
+run_binary(
     name = "AuthKey",
+    tool = "//appinventor/misc/keyczar:KeyczarInit",
+    args = ["$(RULEDIR)/authkey"],
     outs = [
         "authkey/meta",
         "authkey/1",
     ],
-    cmd_bash = "&&".join([
-        "{keyczar} create --purpose=crypt --location={output_dir}",
-        "{keyczar} addkey --location={output_dir}",
-        "{keyczar} promote --version=1 --location={output_dir}",
-    ]).format(
-        keyczar = "$(location //appinventor/lib:KeyczarTool)",
-        output_dir = "$(RULEDIR)/authkey",
-    ),
-    cmd_bat = "&&".join([
-        "{keyczar} create --purpose=crypt --location=\"{output_dir}\"",
-        "{keyczar} addkey --location=\"{output_dir}\"",
-        "{keyczar} promote --version=1 --location=\"{output_dir}\"",
-    ]).format(
-        keyczar = "$(location //appinventor/lib:KeyczarTool)",
-        output_dir = "$(RULEDIR)/authkey",
-    ),
-    tools = [
-        "//appinventor/lib:KeyczarTool",
-    ],
 )
 
-genrule(
+run_binary(
     name = "Keystore",
+    tool = "//appinventor/misc/keyczar:KeyczarInit",
+    args = ["$(RULEDIR)/keystore"],
     outs = [
         "keystore/meta",
         "keystore/1",
-    ],
-    cmd_bash = "&&".join([
-        "{keyczar} create --purpose=crypt --location=\"{output_dir}\"",
-        "{keyczar} addkey --location=\"{output_dir}\"",
-        "{keyczar} promote --version=1 --location=\"{output_dir}\"",
-    ]).format(
-        keyczar = "$(location //appinventor/lib:KeyczarTool)",
-        output_dir = "$(RULEDIR)/keystore",
-    ),
-    cmd_bat = "&&".join([
-        "{keyczar} create --purpose=crypt --location=\"{output_dir}\"",
-        "{keyczar} addkey --location=\"{output_dir}\"",
-        "{keyczar} promote --version=1 --location=\"{output_dir}\"",
-    ]).format(
-        keyczar = "$(location //appinventor/lib:KeyczarTool)",
-        output_dir = "$(RULEDIR)/keystore",
-    ),
-    tools = [
-        "//appinventor/lib:KeyczarTool",
     ],
 )
 
