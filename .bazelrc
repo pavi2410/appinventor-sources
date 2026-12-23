@@ -1,6 +1,10 @@
 # Auto-enable build:linux / build:macos / build:windows for the host OS.
 common --enable_platform_specific_config
 
+build:linux --workspace_status_command="python3 tools/workspace_status.py"
+build:macos --workspace_status_command="python3 tools/workspace_status.py"
+build:windows --workspace_status_command="python tools/workspace_status.py"
+
 build --nojava_header_compilation
 build --tool_java_runtime_version=remotejdk_17
 build --java_runtime_version=remotejdk_17

@@ -1,25 +1,21 @@
-load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
+load("@bazel_lib//lib:expand_template.bzl", "expand_template")
 load("@rules_java//java:defs.bzl", "java_library", "java_test")
 load("//appinventor:junit.bzl", "JVM_OPENS")
-
-genrule(
-    name = "GetGitInfo",
-    outs = ["git_info.txt"],
-    cmd = """
-        echo git.build.version=bazel-build > $@
-        echo git.build.fingerprint=bazel-build >> $@
-        echo ant.build.date=bazel-build >> $@
-    """,
-)
 
 expand_template(
     name = "GitBuildId",
     out = "src/com/google/appinventor/common/version/GitBuildId.java",
+    stamp = -1,
     substitutions = {
         "@git.build.version@": "bazel-build",
-        "@git.build.fingerprint@": "bazel-build", 
+        "@git.build.fingerprint@": "bazel-build",
         "@ant.build.date@": "bazel-build",
         "@acra.uri@": "",
+    },
+    stamp_substitutions = {
+        "@git.build.version@": "{{STABLE_GIT_BUILD_VERSION}}",
+        "@git.build.fingerprint@": "{{STABLE_GIT_BUILD_FINGERPRINT}}",
+        "@ant.build.date@": "{{BUILD_DATE}}",
     },
     template = "GitBuildId.template",
 )
