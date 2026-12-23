@@ -71,8 +71,10 @@ java_library(
         "//appinventor/common:CommonUtils",
         "//appinventor/common:CommonVersion",
         "//appinventor/components:CommonConstants",
-        "//appinventor/lib:LocalJarsForGwtSdk",
+        # lib-gwt-svg must precede gwt-user: it ships the UiBinderWriter that
+        # honors @ElementParserToUse (Ant puts the svg jar before the GWT SDK).
         "//appinventor/lib:LocalJarsForYaClientApp",
+        "//appinventor/lib:LocalJarsForGwtSdk",
     ],
 )
 
@@ -80,10 +82,13 @@ java_binary(
     name = "YaClientGwtCompiler",
     main_class = "com.google.gwt.dev.Compiler",
     jvm_flags = [
-        "-Xss2M",
-        "-Xmx4G",
+        "-Xss4M",
+        "-Xmx6G",
+        "-Dfile.encoding=UTF-8",
     ],
     runtime_deps = [
+        # Same svg-before-gwt-user order as Ant YaClientApp.classpath.
+        "//appinventor/lib:LocalJarsForYaClientApp",
         ":AiClientLib",
         ":AiRebind",
         ":YaClientGwtSrcs",
@@ -93,7 +98,6 @@ java_binary(
         "//appinventor/common:CommonVersion",
         "//appinventor/components:CommonConstants",
         "//appinventor/lib:LocalJarsForGwtSdk",
-        "//appinventor/lib:LocalJarsForYaClientApp",
     ],
     data = [
         "//appinventor/blocklyeditor:BlocklyCompile",
@@ -121,9 +125,6 @@ java_library(
             "src/**/*.properties",
             "src/**/*.json",
             "src/**/*.js",
-        ],
-        exclude = [
-            "src/com/google/appinventor/client/widgets/*Parser.java",
         ],
     ) + [
         "src/com/google/appinventor/simple_components.json",
@@ -161,10 +162,7 @@ run_binary(
         "pretty",
         "com.google.appinventor.YaClient-dev",
     ],
-    outs = [
-        "ode/ode.nocache.js",
-        "ode/compilation-mappings.txt",
-    ],
+    out_dirs = ["ode"],
 )
 
 _COMPONENT_GEN_FILES = [
@@ -259,38 +257,8 @@ run_binary(
 )
 
 
-run_binary(
-    name = "BuildYaClientApp",
-    args = [
-        "-XdisableUpdateCheck",
-        "-localWorkers",
-        "4",
-        #        "-optimize",
-        #        "9",
-        "-draftCompile",
-        "-war",
-        "$(GENDIR)/appinventor/appengine/war",
-        #        "-extra",
-        #        "$(GENDIR)/appinventor/appengine/extra",
-        "-logLevel",
-        "INFO",
-        "com.google.appinventor.YaClient",
-    ],
-    out_dirs = [
-        #        "extra",
-        "war",
-    ],
-    srcs = [
-        ":AiClientLib",
-        ":AiRebind",
-        ":YaClientApp",
-        "//appinventor/blocklyeditor:BlocklyCompile",
-        "//appinventor/common:CommonUtils",
-        "//appinventor/common:CommonVersion",
-        "//appinventor/components:CommonConstants",
-    ],
-    tool = ":YaClientGwtCompiler",
-)
+# Default/CI matches Ant release=false: YaClient-dev collapses to 1 permutation.
+# Full YaClient (~44 permutations, -optimize 9) is release=true only.
 
 filegroup(
     name = "War",
@@ -326,11 +294,12 @@ run_binary(
 
 copy_to_directory(
     name = "MakeWar",
+    allow_overwrites = True,
     srcs = [
         ":AiServer",
         ":AiShared",
         ":AuthKey",
-        ":BuildYaClientApp",
+        ":YaClientApp",
         ":Keystore",
         ":War",
         "//appinventor/common:CommonUtils",
@@ -346,22 +315,47 @@ copy_to_directory(
         "//appinventor/lib:WarLibs",
     ],
     replace_prefixes = {
-        "appinventor/lib/**/": "war/WEB-INF/lib/",
         "libAiShared.jar": "war/WEB-INF/lib/libAiShared.jar",
         "libAiServer.jar": "war/WEB-INF/lib/libAiServer.jar",
-        "libCommonUtils.jar": "war/WEB-INF/lib/CommonUtils.jar",
-        "libCommonVersion.jar": "war/WEB-INF/lib/CommonVersion.jar",
-        "libCommonConstants.jar": "war/WEB-INF/lib/CommonConstants.jar",
-        "appinventor/appengine/war/*": "war/",
-        "appinventor/blocklyeditor/media/*.css": "war/static/css/",
-        "appinventor/lib/blockly/media/*": "war/static/media/",
-        "appinventor/lib/leaflet/**": "war/static/leaflet/",
-        "appinventor/lib/font-awesome/**": "war/static/font-awesome/",
+        "appinventor/common/libCommonUtils.jar": "war/WEB-INF/lib/CommonUtils.jar",
+        "appinventor/common/libCommonVersion.jar": "war/WEB-INF/lib/CommonVersion.jar",
+        "appinventor/components/libCommonConstants.jar": "war/WEB-INF/lib/CommonConstants.jar",
+        "appinventor/lib/appengine/": "war/WEB-INF/lib/",
+        "appinventor/lib/bouncycastle/": "war/WEB-INF/lib/",
+        "appinventor/lib/c3p0/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-codec/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-fileupload/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-io/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-lang3/": "war/WEB-INF/lib/",
+        "appinventor/lib/dd-plist/": "war/WEB-INF/lib/",
+        "appinventor/lib/findbugs/": "war/WEB-INF/lib/",
+        "appinventor/lib/firebase/": "war/WEB-INF/lib/",
+        "appinventor/lib/gcs/": "war/WEB-INF/lib/",
+        "appinventor/lib/gson/": "war/WEB-INF/lib/",
+        "appinventor/lib/guava/": "war/WEB-INF/lib/",
+        "appinventor/lib/gwt/2.8.1-patched/": "war/WEB-INF/lib/",
+        "appinventor/lib/javamail/": "war/WEB-INF/lib/",
+        "appinventor/lib/jedis/": "war/WEB-INF/lib/",
+        "appinventor/lib/json/": "war/WEB-INF/lib/",
+        "appinventor/lib/keyczar/": "war/WEB-INF/lib/",
+        "appinventor/lib/log4j/": "war/WEB-INF/lib/",
+        "appinventor/lib/oauth/": "war/WEB-INF/lib/",
+        "appinventor/lib/objectify-3.1/": "war/WEB-INF/lib/",
+        "appinventor/lib/owasp/": "war/WEB-INF/lib/",
+        "appinventor/lib/postgresql-jdbc/": "war/WEB-INF/lib/",
+        "appinventor/lib/protobuf/": "war/WEB-INF/lib/",
+        "appinventor/lib/sqlite-jdbc/": "war/WEB-INF/lib/",
+        "ode/": "war/ode/",
+        "war/": "war/",
+        "appinventor/blocklyeditor/media/ai2blockly.css": "war/static/css/ai2blockly.css",
+        "appinventor/blocklyeditor/media/blockly.css": "war/static/css/blockly.css",
+        "appinventor/blocklyeditor/media/": "war/static/media/",
+        "appinventor/lib/blockly/media/": "war/static/media/",
+        "appinventor/lib/leaflet/": "war/static/leaflet/",
+        "appinventor/lib/font-awesome/": "war/static/font-awesome/",
         "appinventor/lib/closure-compiler/base.js": "war/static/base.js",
         "authkey": "war/WEB-INF/authkey/",
         "keystore": "war/WEB-INF/keystore/",
-        #        "appinventor/blocklyeditor/media/*.css": "war/static/css/",
-        #        "appinventor/blocklyeditor/media/*.[!css]": "war/static/media/",
     },
 )
 
