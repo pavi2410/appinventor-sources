@@ -167,12 +167,6 @@ run_binary(
     ],
 )
 
-java_binary(
-    name = "Unzip",
-    srcs = ["tools/Unzip.java"],
-    main_class = "tools.Unzip",
-)
-
 _COMPONENT_GEN_FILES = [
     "ComponentEventTranslations.java",
     "ComponentInfoTranslations.java",
@@ -184,10 +178,12 @@ _COMPONENT_GEN_FILES = [
 
 run_binary(
     name = "ExtractComponentGenSrc",
-    tool = ":Unzip",
+    tool = "@bazel_tools//tools/zip:zipper",
     srcs = ["//appinventor/components:AndroidRuntimeGenSrc"],
     args = [
+        "xf",
         "$(location //appinventor/components:AndroidRuntimeGenSrc)",
+        "-d",
         "$(RULEDIR)/gensrc",
     ] + _COMPONENT_GEN_FILES,
     outs = ["gensrc/" + name for name in _COMPONENT_GEN_FILES],
