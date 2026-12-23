@@ -1,8 +1,18 @@
+# Auto-enable build:linux / build:macos / build:windows for the host OS.
+common --enable_platform_specific_config
+
 build --nojava_header_compilation
 build --tool_java_runtime_version=remotejdk_21
 
-# Windows-only CPU override; Linux CI should use the host platform.
+# Windows-only CPU override. A global --cpu=x64_windows breaks Linux/macOS CI.
 build:windows --cpu=x64_windows
+
+# Keep C++ toolchain detection enabled. Disabling it
+# (BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1, --noincompatible_enable_cc_toolchain_resolution)
+# caused cc toolchain errors for Java builds on Linux with Bazel 8/9.
+
+# --enable_bzlmod omitted: Bazel 9.4.0 accepts it as an undocumented no-op.
+# Bzlmod is default in Bazel 8 and mandatory in Bazel 9.
 
 # Bazel 9 prefers a prebuilt protoc when protobuf >= 33.4 is available.
 build --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
