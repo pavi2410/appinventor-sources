@@ -84,6 +84,7 @@ java_binary(
     jvm_flags = [
         "-Xss2M",
         "-Xmx4G",
+        "-Dfile.encoding=UTF-8",
     ],
     runtime_deps = [
         # Same svg-before-gwt-user order as Ant YaClientApp.classpath.
