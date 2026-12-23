@@ -105,7 +105,7 @@ genrule(
     ],
 )
 
-GENERATED_FILES_SRC = "$(GENDIR)/appinventor/components/_javac/AndroidRuntime/libAndroidRuntime_sources/"
+GENERATED_FILES_SRC = "$(GENDIR)/appinventor/components/_javac/AndroidRuntime/libAndroidRuntime_sources"
 
 genrule(
     name = "GeneratedFilesFromComponents",
@@ -118,12 +118,32 @@ genrule(
         "src/com/google/appinventor/client/ComponentTranslationTable.java",
         "src/com/google/appinventor/simple_components.json",
     ],
-    cmd_bash = 'mkdir -p "$(RULEDIR)/src/" && cp "{}" "$(RULEDIR)/src/"'.format(
-        GENERATED_FILES_SRC,
-    ),
-    cmd_bat = 'xcopy /Y /I /F /E "{}" "$(RULEDIR)\\src\\"'.format(
-        GENERATED_FILES_SRC.replace("/", "\\"),
-    ),
+    cmd_bash = """
+        mkdir -p "$(RULEDIR)/src/com/google/appinventor/client" \
+                 "$(RULEDIR)/src/com/google/appinventor" &&
+        cp "{src}/ComponentEventTranslations.java" \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentEventTranslations.java" &&
+        cp "{src}/ComponentInfoTranslations.java" \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentInfoTranslations.java" &&
+        cp "{src}/ComponentMethodTranslations.java" \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentMethodTranslations.java" &&
+        cp "{src}/ComponentPropertyTranslations.java" \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentPropertyTranslations.java" &&
+        cp "{src}/ComponentTranslationTable.java" \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentTranslationTable.java" &&
+        cp "{src}/simple_components.json" \
+           "$(RULEDIR)/src/com/google/appinventor/simple_components.json"
+    """.format(src = GENERATED_FILES_SRC),
+    cmd_bat = """
+        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor\\client" &&
+        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor" &&
+        copy /Y "{src}\\ComponentEventTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentEventTranslations.java" &&
+        copy /Y "{src}\\ComponentInfoTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentInfoTranslations.java" &&
+        copy /Y "{src}\\ComponentMethodTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentMethodTranslations.java" &&
+        copy /Y "{src}\\ComponentPropertyTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentPropertyTranslations.java" &&
+        copy /Y "{src}\\ComponentTranslationTable.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentTranslationTable.java" &&
+        copy /Y "{src}\\simple_components.json" "$(RULEDIR)\\src\\com\\google\\appinventor\\simple_components.json"
+    """.format(src = GENERATED_FILES_SRC.replace("/", "\\")),
 )
 
 AI_BLOCKLY_MSG_DIR = "$(GENDIR)/../../../appinventor/blocklyeditor/src/msg/ai_blockly"

@@ -118,7 +118,7 @@ import org.json.JSONObject;
  */
 public final class ComponentDescriptorGenerator extends ComponentProcessor {
   // Where to write results.
-  private static final String OUTPUT_FILE_NAME = "com/google/appinventor/simple_components.json";
+  private static final String OUTPUT_FILE_NAME = "simple_components.json";
 
   private void outputComponent(ComponentInfo component, JSONArray parent) {
     JSONObject json = new JSONObject();
