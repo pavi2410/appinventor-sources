@@ -1,4 +1,10 @@
 load("//appinventor:java_outs.bzl", "robolectric_layout")
+load("//appinventor:package.bzl", "standalone_zip")
+
+exports_files([
+    "jettybase/appinventor.tpl",
+    "jettybase/appinventor.ini.sample",
+])
 
 # Stage Robolectric files at the runfiles root so Config.manifest="tests/AndroidManifest.xml" resolves.
 robolectric_layout(
@@ -7,4 +13,16 @@ robolectric_layout(
     manifest = "//appinventor/components:RobolectricManifest",
     res = "//appinventor/components:RobolectricRes",
     visibility = ["//appinventor/components:__pkg__"],
+)
+
+standalone_zip(
+    name = "standalone",
+    war = "//appinventor/appengine:MakeWar",
+    starter = "//appinventor/starter:starter_deploy.jar",
+    readme = "//appinventor/starter:readme",
+    tpl = "jettybase/appinventor.tpl",
+    ini = "jettybase/appinventor.ini.sample",
+    server = "//appinventor/buildserver:server_deploy.jar",
+    out = "standalone.zip",
+    visibility = ["//visibility:public"],
 )

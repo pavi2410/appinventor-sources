@@ -2,7 +2,8 @@ load("@aspect_rules_js//js:defs.bzl", "js_test")
 load("@bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
 load("//appinventor:junit.bzl", "JVM_OPENS")
-load("//appinventor/blocklyeditor:compile.bzl", "blockly_compile")
+load("//appinventor/blocklyeditor:compile.bzl", "blockly_compile", "blockly_compile_release")
+load("//appinventor/blocklyeditor:i18n.bzl", "blockly_i18n")
 
 java_binary(
     name = "BlocklyTranslationGenerator",
@@ -32,11 +33,62 @@ blockly_compile(
     visibility = ["//appinventor/appengine:__pkg__"],
 )
 
+blockly_compile_release(
+    name = "BlocklyCompileRelease",
+    srcs = glob(["src/**/*.js"]),
+    libs = [
+        "//appinventor/lib:blockly_compressed",
+        "//appinventor/lib:block_lexical_variables_plugin",
+        "//appinventor/lib:typeblocking_plugin",
+        "//appinventor/lib:field_multilineinput_plugin",
+    ],
+    base = "//appinventor/lib:closure_compiler_base",
+    compiler = "//appinventor/lib:ClosureCompiler",
+    out = "blockly-all.release.js",
+    map = "blockly-all.js.map",
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+blockly_i18n(
+    name = "BlocklyI18nRelease",
+    generator = ":BlocklyTranslationGenerator",
+    ai_json = [":AiBlocklyMsgJson"],
+    blockly_json = ["//appinventor/lib:BlocklyMsgJson"],
+    ai_dir = "src/msg/ai_blockly/messages.json",
+    blockly_dir = "//appinventor/lib:blockly/msg/json/en.json",
+    release = True,
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyReleaseJs",
+    srcs = ["blockly-all.release.js"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyReleaseMap",
+    srcs = ["blockly-all.js.map"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyI18nReleaseMessages",
+    srcs = [":BlocklyI18nRelease"],
+    output_group = "messages",
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
 exports_files(
     [
         "media",
     ],
     visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+exports_files(
+    ["src/msg/ai_blockly/messages.json"],
+    visibility = ["//appinventor/blocklyeditor:__pkg__"],
 )
 
 filegroup(

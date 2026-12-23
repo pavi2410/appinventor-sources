@@ -496,6 +496,11 @@ filegroup(
     visibility = ["//appinventor/blocklyeditor:__pkg__", "//appinventor/appengine:__pkg__"],
 )
 
+exports_files(
+    ["blockly/msg/json/en.json"],
+    visibility = ["//appinventor/blocklyeditor:__pkg__"],
+)
+
 filegroup(
     name = "BlocklyMsgJson",
     srcs = glob(["blockly/msg/json/*.json"]),

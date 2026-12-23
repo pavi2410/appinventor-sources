@@ -29,3 +29,6 @@ build:windows --cpu=x64_windows
 
 # Bazel 9 prefers a prebuilt protoc when protobuf >= 33.4 is available.
 build --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
+
+# Ant -Drelease=true: YaClient, GWT -optimize 9, Blockly SIMPLE, cache filenames.
+build:release --//appinventor:release=true

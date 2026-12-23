@@ -4,6 +4,8 @@ load("@bazel_lib//lib:expand_template.bzl", "expand_template")
 load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
 load("//appinventor:junit.bzl", "junit_tests")
+load("//appinventor/appengine:gwt.bzl", "ya_client_release")
+load("//appinventor/appengine:war.bzl", "filter_release_index_jsp", "stage_release_aiblockly")
 
 java_library(
     name = "AiShared",
@@ -105,10 +107,44 @@ java_binary(
     ],
 )
 
+java_binary(
+    name = "YaClientGwtCompilerRelease",
+    main_class = "com.google.gwt.dev.Compiler",
+    jvm_flags = [
+        "-Xss4M",
+        "-Xmx6G",
+        "-Dfile.encoding=UTF-8",
+    ],
+    runtime_deps = [
+        "//appinventor/lib:LocalJarsForYaClientApp",
+        ":AiClientLib",
+        ":AiRebind",
+        ":YaClientGwtSrcs",
+        ":YaClientGwtI18n",
+        "//appinventor/common:CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
+    data = [
+        "//appinventor/blocklyeditor:BlocklyCompileRelease",
+    ],
+)
+
 copy_file(
     name = "CopyI18nJava",
-    src = "i18n.java",
+    src = select({
+        "//appinventor:release_mode": ":ReleaseI18nJava",
+        "//conditions:default": "i18n.java",
+    }),
     out = "msg/i18n.java",
+)
+
+copy_file(
+    name = "ReleaseI18nJava",
+    src = "//appinventor/blocklyeditor:BlocklyI18nRelease",
+    out = "i18n.release.java",
 )
 
 # index.jsp imports msg.i18n. Ant javacs this into WEB-INF/classes; Jetty also
@@ -171,6 +207,19 @@ run_binary(
         "com.google.appinventor.YaClient-dev",
     ],
     out_dirs = ["ode"],
+)
+
+ya_client_release(
+    name = "YaClientRelease",
+    compiler = ":YaClientGwtCompilerRelease",
+    srcs = [
+        ":AiClientLib",
+        ":AiRebind",
+        "//appinventor/blocklyeditor:BlocklyCompileRelease",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+    ],
 )
 
 _COMPONENT_GEN_FILES = [
@@ -279,6 +328,17 @@ copy_file(
     out = "ode-assets/aiblockly-0.nocache.js",
 )
 
+stage_release_aiblockly(
+    name = "CopyAiBlocklyRelease",
+    src = "//appinventor/blocklyeditor:BlocklyReleaseJs",
+)
+
+filegroup(
+    name = "ReleaseAiBlocklyStamp",
+    srcs = [":CopyAiBlocklyRelease"],
+    output_group = "stamp",
+)
+
 copy_file(
     name = "CopyCdnok",
     src = "extra/cdnok.js",
@@ -293,6 +353,12 @@ expand_template(
         "@blocklyeditor_BlocklyChecksum@": "0.nocache",
         "@blocklyeditor_isRelease@": "false",
     },
+)
+
+filter_release_index_jsp(
+    name = "FilteredIndexJspRelease",
+    template = "war/index.jsp",
+    stamp = ":ReleaseAiBlocklyStamp",
 )
 
 filegroup(
@@ -324,20 +390,32 @@ run_binary(
 
 copy_to_directory(
     name = "MakeWar",
+    visibility = ["//visibility:public"],
     allow_overwrites = True,
     exclude_srcs_patterns = ["**/i18n.java"],
     srcs = [
         ":AiServer",
         ":AiShared",
         ":AuthKey",
-        ":YaClientApp",
         ":Keystore",
         ":War",
-        ":CopyAiBlockly",
         ":CopyCdnok",
-        ":FilteredIndexJsp",
-        ":GenerateBlocklyTranslation",
         ":MsgI18n",
+    ] + select({
+        "//appinventor:release_mode": [
+            ":YaClientRelease",
+            ":CopyAiBlocklyRelease",
+            ":FilteredIndexJspRelease",
+            "//appinventor/blocklyeditor:BlocklyI18nReleaseMessages",
+            "//appinventor/blocklyeditor:BlocklyReleaseMap",
+        ],
+        "//conditions:default": [
+            ":YaClientApp",
+            ":CopyAiBlockly",
+            ":FilteredIndexJsp",
+            ":GenerateBlocklyTranslation",
+        ],
+    }) + [
         "//appinventor/common:CommonUtils",
         "//appinventor/common:CommonVersion",
         "//appinventor/components:CommonConstants",
@@ -397,7 +475,14 @@ copy_to_directory(
         "appinventor/lib/protobuf/protobuf-java-4.28.1.jar": "war/WEB-INF/lib/protobuf-java-4.28.1.jar",
         "appinventor/lib/sqlite-jdbc/": "war/WEB-INF/lib/",
         "ode/": "war/ode/",
+        "ode-release/": "war/ode/",
         "ode-assets/": "war/ode/",
+        "ode-release-assets/": "war/ode/",
+        "msg-release/": "war/ode/",
+        "appinventor/blocklyeditor/msg-release/": "war/ode/",
+        "blockly-all.js.map": "war/ode/blockly-all.js.map",
+        "appinventor/blocklyeditor/blockly-all.js.map": "war/ode/blockly-all.js.map",
+        "filtered-release/index.jsp": "war/index.jsp",
         "messages.nocache.js": "war/ode/messages.nocache.js",
         "messages_ca.nocache.js": "war/ode/messages_ca.nocache.js",
         "messages_de.nocache.js": "war/ode/messages_de.nocache.js",
