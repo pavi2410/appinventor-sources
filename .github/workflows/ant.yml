@@ -98,6 +98,13 @@ jobs:
           path: |
             bazel-testlogs/**/test.xml
             bazel-testlogs/**/test.log
+      - name: "Build Companion with Bazel"
+        run: bazel build //appinventor/buildserver:PlayApp
+      - name: "Upload Bazel Companion to Artifacts"
+        uses: actions/upload-artifact@v4.0.0
+        with:
+          name: Bazel MIT AI2 Companion
+          path: "bazel-bin/appinventor/buildserver/PlayApp/MIT AI2 Companion.apk"
       - name: "Checkstyle"
         continue-on-error: true
         working-directory: appinventor
