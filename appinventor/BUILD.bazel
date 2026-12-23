@@ -68,3 +68,63 @@ genrule(
         "//appinventor/blocklyeditor:__pkg__",
     ],
 )
+
+# Ant appengine BuildDocs / force.builddocs. Manual: needs host Ruby + Bundler + Jekyll.
+genrule(
+    name = "ReferenceDocs",
+    srcs = glob(
+        ["docs/markdown/**"],
+        exclude = [
+            "docs/markdown/vendor/**",
+            "docs/markdown/.bundle/**",
+        ],
+    ) + [
+        "//appinventor/components:AndroidRuntimeGenSrc",
+        "docs/build_docs.py",
+    ],
+    outs = ["reference_docs.stamp"],
+    cmd = """
+        set -e
+        out=$$(dirname $@)
+        python3 $(location docs/build_docs.py) \
+          $(location //appinventor/components:AndroidRuntimeGenSrc) \
+          appinventor/docs/markdown \
+          $$out/reference_docs \
+          $$out/reference_docs_gems
+        find $$out/reference_docs/reference -type f | wc -l > $@
+    """,
+    tags = [
+        "manual",
+        "no-sandbox",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Ant //appinventor:javadoc. Manual: walks the same source trees as build.xml.
+genrule(
+    name = "Javadoc",
+    srcs = [
+        "//appinventor/components:AndroidRuntimeGenSrc",
+    ],
+    outs = ["javadoc.stamp"],
+    cmd = """
+        set -e
+        out=$$(dirname $@)/javadoc
+        gen=$$(dirname $@)/javadoc_gensrc
+        mkdir -p $$out $$gen/com/google/appinventor/client/editor/simple/components/i18n $$gen/com/google/appinventor/common/version
+        unzip -qo $(location //appinventor/components:AndroidRuntimeGenSrc) -d $$gen
+        mv $$gen/Component*.java $$gen/com/google/appinventor/client/editor/simple/components/i18n/
+        sed -e 's/@git.build.version@/javadoc/' -e 's/@git.build.fingerprint@/javadoc/' -e 's/@ant.build.date@/javadoc/' -e 's/@acra.uri@//' \
+          appinventor/common/GitBuildId.template > $$gen/com/google/appinventor/common/version/GitBuildId.java
+        cp=$$(find appinventor/lib appinventor/buildserver/lib -name '*.jar' | paste -sd: -)
+        javadoc -quiet -Xdoclint:none -d $$out -classpath "$$cp" \
+          -sourcepath appinventor/appengine/src:appinventor/buildserver/src:appinventor/common/src:appinventor/components/src:$$gen \
+          -subpackages com.google.appinventor
+        echo ok > $@
+    """,
+    tags = [
+        "manual",
+        "no-sandbox",
+    ],
+    visibility = ["//visibility:public"],
+)
