@@ -1,0 +1,10 @@
+load("//appinventor:java_outs.bzl", "robolectric_layout")
+
+# Stage Robolectric files at the runfiles root so Config.manifest="tests/AndroidManifest.xml" resolves.
+robolectric_layout(
+    name = "RobolectricLayout",
+    assets = "//appinventor/components:RobolectricAssets",
+    manifest = "//appinventor/components:RobolectricManifest",
+    res = "//appinventor/components:RobolectricRes",
+    visibility = ["//appinventor/components:__pkg__"],
+)

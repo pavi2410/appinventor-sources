@@ -1,4 +1,5 @@
 load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library")
+load("//appinventor:junit.bzl", "junit_tests")
 
 java_import(
     name = "BuildServerJars",
@@ -40,6 +41,105 @@ java_binary(
         "//appinventor/common:CommonConstants",
         "//appinventor/components:CommonConstants",
         "//appinventor/components:AndroidRuntime",
+    ],
+)
+
+java_library(
+    name = "BuildServerLib",
+    srcs = glob(["src/**/*.java"], exclude = ["src/com/google/appinventor/buildserver/YoungAndroidConstants.java"]),
+    resources = [
+        "//appinventor/components:AndroidRuntime",
+    ] + glob(["src/com/google/appinventor/buildserver/resources/**/*"]),
+    deps = [
+        ":BuildServerJars",
+        ":BuildServerConstants",
+        ":RuntimeFilesLib",
+        "//appinventor/lib:Args4jForBuildServer",
+        "//appinventor/lib:AndroidToolsForBuildServer",
+        "//appinventor/lib:GuavaForBuildServer",
+        "//appinventor/lib:CommonsIoForBuildServer",
+        "//appinventor/lib:BouncyCastleForBuildServer",
+        "//appinventor/lib:EcjForBuildServer",
+        "//appinventor/lib:JsonForBuildServer",
+        "//appinventor/lib:DdPlistForBuildServer",
+        "//appinventor/lib:KawaForTests",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonConstants",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/components:AndroidRuntime",
+    ],
+)
+
+genrule(
+    name = "RuntimeFiles",
+    srcs = [
+        "src/com/google/appinventor/buildserver/resources/runtime.scm",
+        "src/com/google/appinventor/buildserver/resources/ya.png",
+        "src/com/google/appinventor/buildserver/resources/ios/manifest.plist",
+        "//appinventor/components:AndroidRuntimeGenSrc",
+        "//appinventor/lib:AndroidSupportLists",
+    ],
+    outs = [
+        "files/runtime.scm",
+        "files/ya.png",
+        "files/manifest.plist",
+        "files/aars.txt",
+        "files/jars.txt",
+        "files/simple_components_build_info.json",
+        "files/simple_components.json",
+    ],
+    cmd = """
+        mkdir -p $(RULEDIR)/files
+        cp $(location src/com/google/appinventor/buildserver/resources/runtime.scm) $(RULEDIR)/files/runtime.scm
+        cp $(location src/com/google/appinventor/buildserver/resources/ya.png) $(RULEDIR)/files/ya.png
+        cp $(location src/com/google/appinventor/buildserver/resources/ios/manifest.plist) $(RULEDIR)/files/manifest.plist
+        tmp=$$(mktemp -d)
+        unzip -qo $(location //appinventor/components:AndroidRuntimeGenSrc) -d $$tmp
+        cp $$tmp/simple_components_build_info.json $(RULEDIR)/files/simple_components_build_info.json
+        cp $$tmp/simple_components.json $(RULEDIR)/files/simple_components.json
+        for f in $(locations //appinventor/lib:AndroidSupportLists); do
+          cp $$f $(RULEDIR)/files/$$(basename $$f)
+        done
+    """,
+)
+
+java_library(
+    name = "RuntimeFilesLib",
+    resource_strip_prefix = "appinventor/buildserver",
+    resources = [":RuntimeFiles"],
+)
+
+junit_tests(
+    srcs = glob(
+        ["tests/**/*Test.java"],
+        exclude = ["tests/**/Abstract*Test.java"],
+    ),
+    data = glob(
+        ["tests/**/*"],
+        exclude = ["tests/**/*.java"],
+    ) + [
+        "//appinventor/appengine:HelloPurrTemplate",
+    ],
+    resource_strip_prefix = "appinventor/buildserver/tests",
+    resources = glob(
+        ["tests/**/*"],
+        exclude = ["tests/**/*.java"],
+    ),
+    deps = [
+        ":BuildServerJars",
+        ":BuildServerLib",
+        ":RuntimeFilesLib",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/components:AndroidRuntime",
+        "//appinventor/lib:BouncyCastleForTests",
+        "//appinventor/lib:CommonsIoForBuildServer",
+        "//appinventor/lib:GuavaForBuildServer",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:JsonForBuildServer",
+        "//appinventor/lib:KawaForTests",
+        "//appinventor/lib:MockLibs",
+        "//appinventor/lib:Tl4jJunit4",
     ],
 )
 

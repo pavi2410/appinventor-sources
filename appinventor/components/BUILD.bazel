@@ -1,6 +1,8 @@
 load("@bazel_jar_jar//:jar_jar.bzl", "jar_jar")
 load("@rules_android//rules:rules.bzl", "android_library")
-load("@rules_java//java:defs.bzl", "java_library", "java_plugin")
+load("@rules_java//java:defs.bzl", "java_library", "java_plugin", "java_test")
+load("//appinventor:java_outs.bzl", "generated_source_jar")
+load("//appinventor:junit.bzl", "JVM_OPENS", "junit_tests")
 
 java_library(
     name = "CommonConstants",
@@ -17,6 +19,7 @@ java_library(
     ],
     visibility = [
         "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
         "//appinventor/buildserver:__pkg__",
     ],
 )
@@ -124,7 +127,7 @@ java_library(
         "src/com/google/appinventor/components/runtime/**/*.java",
         "src/com/google/appinventor/components/annotations/**/*.java",
     ]),
-    #    javacopts = ["-XepDisableAllChecks"],
+    javacopts = ["-XepDisableAllChecks"],
     plugins = [
         ":ComponentDescriptorGenerator",
         ":ComponentListGenerator",
@@ -161,3 +164,104 @@ java_library(
         "//appinventor/lib:CommonsMath3ForComponents",
     ],
 )
+
+generated_source_jar(
+    name = "AndroidRuntimeGenSrc",
+    lib = ":AndroidRuntime",
+    visibility = [
+        "//appinventor:__pkg__",
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+    ],
+)
+
+exports_files(
+    ["tests/AndroidManifest.xml"],
+)
+
+filegroup(
+    name = "RobolectricManifest",
+    srcs = ["tests/AndroidManifest.xml"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "RobolectricRes",
+    srcs = glob(["tests/res/**"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "RobolectricAssets",
+    srcs = glob(["tests/assets/**"]),
+    visibility = ["//visibility:public"],
+)
+
+java_test(
+    name = "HtmlEntitiesTest",
+    srcs = ["tests/com/google/appinventor/components/common/HtmlEntitiesTest.java"],
+    test_class = "com.google.appinventor.components.common.HtmlEntitiesTest",
+    jvm_flags = JVM_OPENS,
+    deps = [
+        ":HtmlEntities",
+        "//appinventor/lib:JUnit",
+    ],
+)
+
+java_library(
+    name = "AndroidRuntimeTestLib",
+    srcs = glob(
+        ["tests/**/*.java"],
+        exclude = [
+            "tests/com/google/appinventor/components/common/**",
+            # JDK 7 stub of Robolectric Config; JDK 21 uses the real annotation.
+            "tests/org/robolectric/annotation/Config.java",
+        ],
+    ),
+    deps = [
+        ":AndroidRuntime",
+        ":CommonConstants",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/lib:AndroidSdkForComponents",
+        "//appinventor/lib:AndroidSupportForComponents",
+        "//appinventor/lib:BouncyCastleForTests",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:JtsForComponents",
+        "//appinventor/lib:LocalJarsForAndroidRuntime",
+        "//appinventor/lib:MpAndroidChartForComponents",
+        "//appinventor/lib:MockLibs",
+        "//appinventor/lib:Robolectric",
+        "//appinventor/lib:TestingSupportR",
+        "//appinventor/lib:Tl4jJunit4",
+    ],
+)
+
+[
+    java_test(
+        name = src.split("/")[-1][:-5],
+        test_class = "com.google.appinventor.components." + src.split("/components/", 1)[1][:-5].replace("/", "."),
+        size = "large",
+        jvm_flags = JVM_OPENS + [
+            "-Drobolectric.offline=true",
+            "-Drobolectric.dependency.dir=appinventor/lib/robolectric",
+            "-Djava.locale.providers=COMPAT",
+        ],
+        data = [
+            "tests/AndroidManifest.xml",
+            "//:RobolectricLayout",
+            "//appinventor/lib:RobolectricJars",
+        ] + glob([
+            "tests/assets/**",
+            "tests/res/**",
+        ]),
+        runtime_deps = [
+            ":AndroidRuntimeTestLib",
+            "//appinventor/lib:JUnit",
+        ],
+    )
+    for src in glob(
+        ["tests/com/google/appinventor/components/runtime/**/*Test.java"],
+        exclude = ["tests/**/Abstract*Test.java"],
+    )
+]

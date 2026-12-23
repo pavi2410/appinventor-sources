@@ -1,4 +1,5 @@
-load("@rules_java//java:defs.bzl", "java_binary")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("//appinventor:junit.bzl", "JVM_OPENS")
 
 java_binary(
     name = "BlocklyTranslationGenerator",
@@ -29,22 +30,26 @@ genrule(
         # "blockly-all.js.map",
     ],
     cmd_bash = """
-        $(location //appinventor/lib:ClosureCompiler) \\
-            --compilation_level BUNDLE \\
-            --language_in ECMASCRIPT_NEXT \\
-            --language_out ECMASCRIPT_NEXT \\
-            --js_output_file $(location blockly-all.js) \\
-            --js $(location //appinventor/lib:blockly_compressed) \\
-            --js $(location //appinventor/lib:block_lexical_variables_plugin) \\
-            --js $(location //appinventor/lib:typeblocking_plugin) \\
-            --js $(location //appinventor/lib:field_multilineinput_plugin) \\
-            $(patsubst %,--js %,$(filter src/%.js,$(SRCS))) \\
-            --js $(location //appinventor/lib:closure_compiler_base) \\
-            --entry_point=goog:AI.Blockly.BlocklyEditor \\
-            --charset UTF-8 \\
-            --create_source_map $(location blockly-all.js.map) \\
-            --source_map_location_mapping 'src|/ode/static/js' \\
-            --dependency_mode=PRUNE_LEGACY
+        flagfile=$$(mktemp)
+        echo --compilation_level BUNDLE > $$flagfile
+        echo --language_in ECMASCRIPT_NEXT >> $$flagfile
+        echo --language_out ECMASCRIPT_NEXT >> $$flagfile
+        echo --js_output_file $(location blockly-all.js) >> $$flagfile
+        echo --js $(location //appinventor/lib:blockly_compressed) >> $$flagfile
+        echo --js $(location //appinventor/lib:block_lexical_variables_plugin) >> $$flagfile
+        echo --js $(location //appinventor/lib:typeblocking_plugin) >> $$flagfile
+        echo --js $(location //appinventor/lib:field_multilineinput_plugin) >> $$flagfile
+        for f in $(SRCS); do
+          case "$$f" in
+            *blockly_compressed.js|*block-lexical-variables*|*typeblocking-*|*field-multilineinput*|*base.js) ;;
+            *.js) echo --js $$f >> $$flagfile ;;
+          esac
+        done
+        echo --js $(location //appinventor/lib:closure_compiler_base) >> $$flagfile
+        echo --entry_point=goog:AI.Blockly.BlocklyEditor >> $$flagfile
+        echo --charset UTF-8 >> $$flagfile
+        echo --dependency_mode=PRUNE_LEGACY >> $$flagfile
+        $(location //appinventor/lib:ClosureCompiler) --flagfile $$flagfile
     """,
     cmd_bat = """
         echo --compilation_level BUNDLE > closure_args.txt
@@ -101,3 +106,25 @@ filegroup(
     ) + ["//appinventor/lib:BlocklyLibMedia"],
     visibility = ["//appinventor/appengine:__pkg__"],
 )
+
+java_library(
+    name = "BlocklyEvalTestBuilderLib",
+    srcs = ["tests/com/google/appinventor/blocklyeditor/BlocklyEvalTestBuilder.java"],
+    deps = [
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:CommonsIoForBuildServer",
+    ],
+)
+
+java_binary(
+    name = "BlocklyEvalTestBuilder",
+    main_class = "com.google.appinventor.blocklyeditor.BlocklyEvalTestBuilder",
+    jvm_flags = JVM_OPENS,
+    runtime_deps = [":BlocklyEvalTestBuilderLib"],
+)
+
+# Ant runs BlocklyEvalTestBuilder, then Karma + Firefox against the Ant output
+# layout in karma.conf.js. Those JS tests stay on the Ant path until a Bazel
+# Karma harness exists.
+

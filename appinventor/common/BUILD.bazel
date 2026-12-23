@@ -1,5 +1,6 @@
 load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
 load("@rules_java//java:defs.bzl", "java_library", "java_test")
+load("//appinventor:junit.bzl", "JVM_OPENS")
 
 genrule(
     name = "GetGitInfo",
@@ -72,6 +73,7 @@ java_library(
     srcs = glob(["src/com/google/appinventor/common/testutils/*.java"]),
     visibility = [
         "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
         "//appinventor/buildserver:__pkg__",
         "//appinventor/components:__pkg__",
     ],
@@ -81,6 +83,7 @@ java_test(
     name = "StringUtilsTest",
     srcs = ["tests/com/google/appinventor/common/utils/StringUtilsTest.java"],
     test_class = "com.google.appinventor.common.utils.StringUtilsTest",
+    jvm_flags = JVM_OPENS,
     deps = [
         ":CommonUtils",
         "//appinventor/lib:JUnitForCommon",
@@ -88,11 +91,22 @@ java_test(
 )
 
 java_test(
-    name = "FilenameUtilsTest", 
+    name = "FilenameUtilsTest",
     srcs = ["tests/com/google/appinventor/common/utils/FilenameUtilsTest.java"],
     test_class = "com.google.appinventor.common.utils.FilenameUtilsTest",
+    jvm_flags = JVM_OPENS,
     deps = [
         ":CommonUtils",
         "//appinventor/lib:JUnitForCommon",
+    ],
+)
+
+filegroup(
+    name = "all",
+    srcs = [
+        ":CommonConstants",
+        ":CommonTestUtils",
+        ":CommonUtils",
+        ":CommonVersion",
     ],
 )

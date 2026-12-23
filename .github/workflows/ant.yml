@@ -84,8 +84,29 @@ jobs:
             //appinventor/appengine:MakeWar \
             //appinventor/appengine:AuthKey
           echo "Bazel build duration: $(( $(date +%s) - start ))s"
-      - name: "Test common libraries with Bazel"
+      - name: "Test with Bazel"
         run: |
           start=$(date +%s)
-          bazel test --keep_going //appinventor/common:all
+          bazel test --keep_going \
+            $(bazel query 'tests(//appinventor/common/... + //appinventor/appengine/... + //appinventor/buildserver/... + //appinventor/components/...) except //appinventor/appengine:OdeTest')
           echo "Bazel test duration: $(( $(date +%s) - start ))s"
+      - name: "Upload Bazel Test Reports"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bazel Test Reports
+          path: |
+            bazel-testlogs/**/test.xml
+            bazel-testlogs/**/test.log
+      - name: "Checkstyle"
+        continue-on-error: true
+        working-directory: appinventor
+        run: |
+          java -cp lib/checkstyle/checkstyle.jar:lib/checkstyle/appinventor-checks.jar \
+            com.puppycrawl.tools.checkstyle.Main \
+            -c lib/checkstyle/appinventor-checks.xml \
+            appengine/src appengine/tests \
+            blocklyeditor/src blocklyeditor/tests \
+            buildserver/src buildserver/tests \
+            common/src common/tests \
+            components/src components/tests

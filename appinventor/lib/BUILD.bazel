@@ -194,6 +194,100 @@ java_import(
     visibility = ["//appinventor/common:__pkg__"],
 )
 
+java_import(
+    name = "JUnit",
+    jars = ["junit/junit-4.13.2.jar"],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/common:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+)
+
+java_import(
+    name = "JUnitAddons",
+    jars = ["junit-addons/junit-addons-1.4.jar"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+java_import(
+    name = "Tl4jJunit4",
+    jars = ["junit4/tl4j-junit4-1.1.3.jar"],
+    visibility = [
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+)
+
+java_import(
+    name = "MockLibs",
+    jars = glob(["mocklibs/*.jar"]),
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+)
+
+java_import(
+    name = "ResponderIqTest",
+    jars = ["responder-iq/responderiq-test.jar"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+java_import(
+    name = "KeyczarToolJar",
+    jars = ["keyczar/KeyczarTool.jar"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+java_import(
+    name = "Robolectric",
+    jars = glob(
+        ["robolectric/*.jar"],
+        exclude = ["robolectric/bcprov-*.jar"],
+    ),
+    visibility = ["//appinventor/components:__pkg__"],
+)
+
+java_import(
+    name = "TestingSupportR",
+    jars = ["android/support/testing-support-R-classes.jar"],
+    visibility = ["//appinventor/components:__pkg__"],
+)
+
+java_import(
+    name = "BouncyCastleForTests",
+    jars = ["bouncycastle/bcprov-jdk15on-149.jar"],
+    visibility = [
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+)
+
+java_import(
+    name = "KawaForTests",
+    jars = ["kawa/kawa-1.11-modified.jar"],
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+filegroup(
+    name = "RobolectricJars",
+    srcs = glob(["robolectric/*.jar"]),
+    visibility = ["//appinventor/components:__pkg__"],
+)
+
+filegroup(
+    name = "AndroidSupportLists",
+    srcs = [
+        "android/support/aars.txt",
+        "android/support/jars.txt",
+    ],
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
 # Components module dependencies
 java_import(
     name = "QRGeneratorForComponents",
@@ -344,7 +438,10 @@ java_import(
 java_import(
     name = "CommonsIoForBuildServer",
     jars = ["commons-io/commons-io-2.0.1.jar"],
-    visibility = ["//appinventor/buildserver:__pkg__"],
+    visibility = [
+        "//appinventor/blocklyeditor:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+    ],
 )
 
 java_import(

@@ -1,0 +1,18 @@
+# Package root for shared Bazel helpers.
+exports_files([
+    "java_outs.bzl",
+    "junit.bzl",
+])
+
+genrule(
+    name = "StageSimpleComponentsJson",
+    srcs = ["//appinventor/components:AndroidRuntimeGenSrc"],
+    outs = ["build/components/simple_components.json"],
+    cmd = """
+        tmp=$$(mktemp -d)
+        unzip -qo $(location //appinventor/components:AndroidRuntimeGenSrc) -d $$tmp
+        mkdir -p $(RULEDIR)/build/components
+        cp $$tmp/simple_components.json $(RULEDIR)/build/components/simple_components.json
+    """,
+    visibility = ["//appinventor/appengine:__pkg__"],
+)

@@ -1,6 +1,7 @@
 load("@bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
-load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
+load("//appinventor:junit.bzl", "junit_tests")
 
 java_library(
     name = "AiShared",
@@ -65,8 +66,9 @@ java_library(
         ":GeneratedFilesFromComponents",  # This includes simple_components.json
     ],
     deps = [
+        "//appinventor/common:CommonConstants",
         "//appinventor/common:CommonUtils",
-        "//appinventor/common:CommonVersion", 
+        "//appinventor/common:CommonVersion",
         "//appinventor/components:CommonConstants",
         "//appinventor/lib:LocalJarsForGwtSdk",
         "//appinventor/lib:LocalJarsForYaClientApp",
@@ -108,11 +110,9 @@ genrule(
     ],
 )
 
-GENERATED_FILES_SRC = "$(GENDIR)/appinventor/components/_javac/AndroidRuntime/libAndroidRuntime_sources"
-
 genrule(
     name = "GeneratedFilesFromComponents",
-    srcs = ["//appinventor/components:AndroidRuntime"],
+    srcs = ["//appinventor/components:AndroidRuntimeGenSrc"],
     outs = [
         "src/com/google/appinventor/client/ComponentEventTranslations.java",
         "src/com/google/appinventor/client/ComponentInfoTranslations.java",
@@ -122,31 +122,35 @@ genrule(
         "src/com/google/appinventor/simple_components.json",
     ],
     cmd_bash = """
+        tmp=$$(mktemp -d)
+        unzip -qo $(location //appinventor/components:AndroidRuntimeGenSrc) -d $$tmp
         mkdir -p "$(RULEDIR)/src/com/google/appinventor/client" \
-                 "$(RULEDIR)/src/com/google/appinventor" &&
-        cp "{src}/ComponentEventTranslations.java" \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentEventTranslations.java" &&
-        cp "{src}/ComponentInfoTranslations.java" \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentInfoTranslations.java" &&
-        cp "{src}/ComponentMethodTranslations.java" \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentMethodTranslations.java" &&
-        cp "{src}/ComponentPropertyTranslations.java" \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentPropertyTranslations.java" &&
-        cp "{src}/ComponentTranslationTable.java" \
-           "$(RULEDIR)/src/com/google/appinventor/client/ComponentTranslationTable.java" &&
-        cp "{src}/simple_components.json" \
+                 "$(RULEDIR)/src/com/google/appinventor"
+        cp $$tmp/ComponentEventTranslations.java \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentEventTranslations.java"
+        cp $$tmp/ComponentInfoTranslations.java \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentInfoTranslations.java"
+        cp $$tmp/ComponentMethodTranslations.java \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentMethodTranslations.java"
+        cp $$tmp/ComponentPropertyTranslations.java \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentPropertyTranslations.java"
+        cp $$tmp/ComponentTranslationTable.java \
+           "$(RULEDIR)/src/com/google/appinventor/client/ComponentTranslationTable.java"
+        cp $$tmp/simple_components.json \
            "$(RULEDIR)/src/com/google/appinventor/simple_components.json"
-    """.format(src = GENERATED_FILES_SRC),
+    """,
     cmd_bat = """
-        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor\\client" &&
-        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor" &&
-        copy /Y "{src}\\ComponentEventTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentEventTranslations.java" &&
-        copy /Y "{src}\\ComponentInfoTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentInfoTranslations.java" &&
-        copy /Y "{src}\\ComponentMethodTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentMethodTranslations.java" &&
-        copy /Y "{src}\\ComponentPropertyTranslations.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentPropertyTranslations.java" &&
-        copy /Y "{src}\\ComponentTranslationTable.java" "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentTranslationTable.java" &&
-        copy /Y "{src}\\simple_components.json" "$(RULEDIR)\\src\\com\\google\\appinventor\\simple_components.json"
-    """.format(src = GENERATED_FILES_SRC.replace("/", "\\")),
+        mkdir unzip_tmp
+        jar xf $(location //appinventor/components:AndroidRuntimeGenSrc)
+        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor\\client"
+        mkdir "$(RULEDIR)\\src\\com\\google\\appinventor"
+        copy /Y ComponentEventTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentEventTranslations.java"
+        copy /Y ComponentInfoTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentInfoTranslations.java"
+        copy /Y ComponentMethodTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentMethodTranslations.java"
+        copy /Y ComponentPropertyTranslations.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentPropertyTranslations.java"
+        copy /Y ComponentTranslationTable.java "$(RULEDIR)\\src\\com\\google\\appinventor\\client\\ComponentTranslationTable.java"
+        copy /Y simple_components.json "$(RULEDIR)\\src\\com\\google\\appinventor\\simple_components.json"
+    """,
 )
 
 AI_BLOCKLY_MSG_DIR = "$(GENDIR)/../../../appinventor/blocklyeditor/src/msg/ai_blockly"
@@ -223,6 +227,12 @@ run_binary(
 filegroup(
     name = "War",
     srcs = glob(["war/**"]),
+)
+
+filegroup(
+    name = "HelloPurrTemplate",
+    srcs = ["war/templates/HelloPurr/HelloPurr.zip"],
+    visibility = ["//appinventor/buildserver:__pkg__"],
 )
 
 genrule(
@@ -319,4 +329,86 @@ copy_to_directory(
         #        "appinventor/blocklyeditor/media/*.css": "war/static/css/",
         #        "appinventor/blocklyeditor/media/*.[!css]": "war/static/media/",
     },
+)
+
+junit_tests(
+    srcs = glob(["tests/com/google/appinventor/shared/**/*Test.java"]),
+    deps = [
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:WarLibs",
+    ],
+)
+
+junit_tests(
+    srcs = glob(["tests/com/google/appinventor/server/**/*Test.java"]),
+    data = glob(
+        ["tests/com/google/appinventor/server/**/*"],
+        exclude = ["tests/com/google/appinventor/server/**/*.java"],
+    ) + [":TestKeystore"],
+    deps = [
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:JUnitAddons",
+        "//appinventor/lib:KeyczarToolJar",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:MockLibs",
+        "//appinventor/lib:ResponderIqTest",
+        "//appinventor/lib:WarLibs",
+    ],
+)
+
+genrule(
+    name = "TestKeystore",
+    srcs = [":Keystore"],
+    outs = [
+        "build/war/WEB-INF/keystore/meta",
+        "build/war/WEB-INF/keystore/1",
+    ],
+    cmd = """
+        mkdir -p $(RULEDIR)/build/war/WEB-INF/keystore
+        for f in $(locations :Keystore); do
+          cp $$f $(RULEDIR)/build/war/WEB-INF/keystore/$$(basename $$f)
+        done
+    """,
+)
+
+junit_tests(
+    srcs = glob(
+        ["tests/com/google/appinventor/client/**/*Test.java"],
+        exclude = ["tests/com/google/appinventor/client/OdeTest.java"],
+    ),
+    data = ["//appinventor:StageSimpleComponentsJson"],
+    deps = [
+        ":AiClientLib",
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:LocalJarsForYaClientApp",
+    ],
+)
+
+# OdeTest extends GWTTestCase and needs the GWT JUnit shell plus gwt.args.
+java_test(
+    name = "OdeTest",
+    srcs = ["tests/com/google/appinventor/client/OdeTest.java"],
+    test_class = "com.google.appinventor.client.OdeTest",
+    tags = ["manual"],
+    deps = [
+        ":AiClientLib",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
 )
