@@ -5,7 +5,7 @@ java_import(
     jars = glob(["appengine/*.jar"]) + [
         "commons-fileupload/commons-fileupload-1.2.2.jar",
         "findbugs/jsr305.jar",
-        "guava/guava-20.0.jar",
+        "guava/guava-27.1-android.jar",
         "firebase/firebase-token-generator-2.0.0.jar",
         "commons-codec/commons-codec-1.7.jar",
         "json/json.jar",
@@ -37,7 +37,7 @@ java_import(
 java_import(
     name = "LocalJarsForAiShared",
     jars = [
-        "guava/guava-20.0.jar",
+        "guava/guava-27.1-android.jar",
     ],
     visibility = ["//appinventor/appengine:__pkg__"],
 )
@@ -129,7 +129,7 @@ java_import(
     name = "LocalJarsForYaClientApp",
     jars = [
         "findbugs/jsr305.jar",
-        "guava/guava-20.0.jar",
+        "guava/guava-27.1-android.jar",
         "guava/guava-gwt-20.0.jar",
         "guava/error_prone_annotations-2.0.12.jar",
         "guava/j2objc-annotations-1.1.jar",
@@ -173,7 +173,7 @@ java_import(
 
 java_import(
     name = "GuavaForCommon",
-    jars = ["guava/guava-20.0.jar"],
+    jars = ["guava/guava-27.1-android.jar"],
     visibility = ["//appinventor/common:__pkg__"],
 )
 
