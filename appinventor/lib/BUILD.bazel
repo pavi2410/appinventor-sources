@@ -2,10 +2,12 @@ load("@rules_java//java:defs.bzl", "java_binary", "java_import")
 
 java_import(
     name = "WarLibs",
-    jars = glob(["appengine/*.jar"]) + [
+    jars = [
+        "appengine/geronimo-jpa_3.0_spec-1.1.1.jar",
         "commons-fileupload/commons-fileupload-1.2.2.jar",
+        "commons-io/commons-io-2.0.1.jar",
         "findbugs/jsr305.jar",
-        "guava/guava-27.1-android.jar",
+        "guava/guava-20.0.jar",
         "firebase/firebase-token-generator-2.0.0.jar",
         "commons-codec/commons-codec-1.7.jar",
         "json/json.jar",
@@ -14,22 +16,31 @@ java_import(
         "gson/gson-2.1.jar",
         "log4j/log4j-1.2.16.jar",
         "commons-lang3/commons-lang3-3.10.jar",
-        "gcs/appengine-gcs-client-0.6.jar",
+        "bouncycastle/bcprov-jdk15to18-166.jar",
+        "bouncycastle/bcpkix-jdk15to18-166.jar",
         "gcs/jackson-core-2.1.3.jar",
         "gcs/google-api-client-1.22.0.jar",
         "gcs/google-api-client-jackson2-1.20.0.jar",
-        "gcs/google-api-client-appengine-1.22.0.jar",
         "gcs/google-http-client-1.22.0.jar",
-        "gcs/google-http-client-appengine-1.22.0.jar",
         "gcs/google-http-client-jackson-1.22.0.jar",
         "gcs/google-http-client-jackson2-1.22.0.jar",
         "gcs/google-api-services-storage-v1-rev91-1.22.0.jar",
         "gcs/httpclient-4.0.1.jar",
         "gcs/joda-time-2.6.jar",
+        "oauth/google-oauth-client-1.22.0.jar",
         "gwt/2.8.1-patched/gwt-servlet.jar",
         "gwt/2.8.1-patched/gwt-servlet-deps.jar",
-        "protobuf/protobuf-java-3.0.0.jar",
+        "sqlite-jdbc/sqlite-jdbc-3.7.15-M1.jar",
+        "javamail/javax.mail.jar",
+        "javamail/javax.activation-1.2.0.jar",
+        "protobuf/protobuf-java-4.28.1.jar",
         "owasp/owasp-java-html-sanitizer-20160628.1.jar",
+        "dd-plist/dd-plist.jar",
+        "postgresql-jdbc/postgresql-42.7.13.jar",
+        "c3p0/mchange-commons-java-0.2.15.jar",
+        "c3p0/c3p0-oracle-thin-extras-0.9.5.3.jar",
+        "c3p0/c3p0-0.9.5.3.jar",
+        "jedis/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar",
     ],
     visibility = ["//appinventor/appengine:__pkg__"],
 )
@@ -37,7 +48,7 @@ java_import(
 java_import(
     name = "LocalJarsForAiShared",
     jars = [
-        "guava/guava-27.1-android.jar",
+        "guava/guava-20.0.jar",
     ],
     visibility = ["//appinventor/appengine:__pkg__"],
 )
@@ -47,6 +58,7 @@ java_import(
     jars = [
         "gwt/2.8.1-patched/gwt-dev.jar",
         "json/json.jar",
+        "commons-io/commons-io-2.0.1.jar",
     ],
     visibility = ["//appinventor/blocklyeditor:__pkg__"],
 )
@@ -126,12 +138,15 @@ java_import(
     name = "LocalJarsForYaClientApp",
     jars = [
         "findbugs/jsr305.jar",
-        "guava/guava-27.1-android.jar",
+        "guava/guava-20.0.jar",
         "guava/guava-gwt-20.0.jar",
         "guava/error_prone_annotations-2.0.12.jar",
         "guava/j2objc-annotations-1.1.jar",
+        "gwt_crypto/gwt-crypto-2.3.0.jar",
         "gwt_dragdrop/gwt-dnd-3.2.3.jar",
         "gwt_query/gwtquery-1.5-beta1.jar",
+        "gwt_svg/lib-gwt-svg-0.5.15.jar",
+        "json/json.jar",
         "charba/charba-2.5.jar",
     ],
     visibility = ["//appinventor/appengine:__pkg__"],
@@ -206,7 +221,10 @@ java_import(
 
 java_import(
     name = "AndroidSupportForComponents",
-    jars = glob(["android/support/*.jar"]),
+    jars = glob(
+        ["android/support/*.jar"],
+        exclude = ["android/support/testing-support-R-classes.jar"],
+    ),
     visibility = ["//appinventor/components:__pkg__"],
 )
 
@@ -284,7 +302,10 @@ java_import(
 
 java_import(
     name = "JedisForComponents",
-    jars = ["jedis/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar"] + glob(["commons-pool/*.jar"]),
+    jars = [
+        "jedis/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar",
+        "commons-pool/commons-pool2-2.0.jar",
+    ],
     visibility = ["//appinventor/components:__pkg__"],
 )
 
@@ -344,5 +365,60 @@ java_import(
 java_import(
     name = "JsonForBuildServer",
     jars = ["json/json.jar"],
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+java_import(
+    name = "DdPlistForBuildServer",
+    jars = ["dd-plist/dd-plist.jar"],
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyLibMedia",
+    srcs = glob(
+        ["blockly/media/*"],
+        exclude = ["blockly/media/*.css"],
+    ),
+    visibility = ["//appinventor/blocklyeditor:__pkg__", "//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyLibCss",
+    srcs = glob(["blockly/**/*.css"], allow_empty = True),
+    visibility = ["//appinventor/blocklyeditor:__pkg__", "//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyMsgJson",
+    srcs = glob(["blockly/msg/json/*.json"]),
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "LeafletAssets",
+    srcs = glob(["leaflet/**"]),
+    visibility = ["//appinventor/appengine:__pkg__", "//appinventor/buildserver:__pkg__"],
+)
+
+filegroup(
+    name = "FontAwesomeAssets",
+    srcs = glob(["font-awesome/**"]),
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BuildServerTools",
+    srcs = [
+        "android/tools/apksigner.jar",
+        "android/tools/bundletool-all-1.7.1.jar",
+        "android/tools/dx.jar",
+        "android/tools/d8.jar",
+        "android/legacy/org.apache.http.legacy.jar",
+    ] + glob([
+        "android/tools/*/aapt",
+        "android/tools/*/aapt2",
+        "android/tools/*/zipalign",
+    ]),
     visibility = ["//appinventor/buildserver:__pkg__"],
 )

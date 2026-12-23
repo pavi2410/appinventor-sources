@@ -17,6 +17,10 @@ java_binary(
     name = "main",
     srcs = glob(["src/**/*.java"], exclude = ["src/com/google/appinventor/buildserver/YoungAndroidConstants.java"]),
     main_class = "com.google.appinventor.buildserver.Main",
+    data = [
+        "//appinventor/lib:BuildServerTools",
+        "//appinventor/lib:LeafletAssets",
+    ],
     resources = [
         "//appinventor/components:AndroidRuntime",
     ] + glob(["src/com/google/appinventor/buildserver/resources/**/*"]),
@@ -30,6 +34,7 @@ java_binary(
         "//appinventor/lib:BouncyCastleForBuildServer",
         "//appinventor/lib:EcjForBuildServer",
         "//appinventor/lib:JsonForBuildServer",
+        "//appinventor/lib:DdPlistForBuildServer",
         "//appinventor/common:CommonVersion",
         "//appinventor/common:CommonUtils",
         "//appinventor/common:CommonConstants",
@@ -42,6 +47,10 @@ java_binary(
     name = "server",
     srcs = glob(["src/**/*.java"], exclude = ["src/com/google/appinventor/buildserver/YoungAndroidConstants.java"]),
     main_class = "com.google.appinventor.buildserver.BuildServer",
+    data = [
+        "//appinventor/lib:BuildServerTools",
+        "//appinventor/lib:LeafletAssets",
+    ],
     resources = [
         "//appinventor/components:AndroidRuntime",
     ] + glob(["src/com/google/appinventor/buildserver/resources/**/*"]),
@@ -55,6 +64,7 @@ java_binary(
         "//appinventor/lib:BouncyCastleForBuildServer",
         "//appinventor/lib:EcjForBuildServer",
         "//appinventor/lib:JsonForBuildServer",
+        "//appinventor/lib:DdPlistForBuildServer",
         "//appinventor/common:CommonVersion",
         "//appinventor/common:CommonUtils",
         "//appinventor/common:CommonConstants",

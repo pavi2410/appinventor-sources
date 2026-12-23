@@ -80,8 +80,14 @@ exports_files(
 )
 
 filegroup(
+    name = "AiBlocklyMsgJson",
+    srcs = glob(["src/msg/ai_blockly/*.json"]),
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
     name = "BlocklyMediaCss",
-    srcs = glob(["media/*.css"]),
+    srcs = glob(["media/*.css"]) + ["//appinventor/lib:BlocklyLibCss"],
     visibility = ["//appinventor/appengine:__pkg__"],
 )
 
@@ -92,6 +98,6 @@ filegroup(
         exclude = [
             "media/*.css",
         ],
-    ),
+    ) + ["//appinventor/lib:BlocklyLibMedia"],
     visibility = ["//appinventor/appengine:__pkg__"],
 )
