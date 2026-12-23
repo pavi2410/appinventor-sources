@@ -334,12 +334,16 @@
     "@@rules_android+//rules/android_sdk_repository:rule.bzl%android_sdk_repository_extension": {
       "general": {
         "bzlTransitiveDigest": "+rMrzIrv7sImYmkbXJYv+gFpTJQ79X3MpwwMLI2A+oA=",
-        "usagesDigest": "nmiE7fy6T2/lehd4nOtDJ6qBG0PgFMhZ9AMgUY+zm+4=",
+        "usagesDigest": "Z72g9Kf52hfekwKDnZDlKsOP8DS7SNpuK/fCXaYM2Zg=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
           "androidsdk": {
             "repoRuleId": "@@rules_android+//rules/android_sdk_repository:rule.bzl%_android_sdk_repository",
-            "attributes": {}
+            "attributes": {
+              "api_level": 36,
+              "build_tools_version": "",
+              "path": ""
+            }
           }
         }
       }

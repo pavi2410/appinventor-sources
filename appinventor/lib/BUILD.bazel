@@ -217,7 +217,7 @@ java_import(
 
 java_import(
     name = "AndroidSdkForComponents",
-    jars = ["android/android-34/android.jar"],
+    jars = ["android/android-36/android.jar"],
     visibility = ["//appinventor/components:__pkg__"],
 )
 
