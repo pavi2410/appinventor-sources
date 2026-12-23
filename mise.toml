@@ -1,7 +1,7 @@
 [tools]
 bazel = "9.4.0"
 buildifier = "latest"
-java = "11"
+java = "17"
 
 # === Core Build Tasks ===
 [tasks.build-common]
