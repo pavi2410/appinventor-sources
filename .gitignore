@@ -1,6 +1,5 @@
 # You can copy and/or modify this file to create your own .gitignore file.
 # This keeps generated files from being added to source control management.
-.gitignore
 .classpath
 .project
 bin/
@@ -21,3 +20,13 @@ out/
 *-cache/
 .bundle/
 vendor/
+
+# Bazel build files
+bazel-bin/
+bazel-out/
+bazel-testlogs/
+bazel-appinventor-sources/
+
+# Local pnpm install for Blockly Web Test Runner (Bazel uses pnpm-lock.yaml)
+node_modules/
+appinventor/blocklyeditor/wtr/node_modules/

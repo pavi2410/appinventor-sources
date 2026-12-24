@@ -1,0 +1,36 @@
+load("//appinventor:ios.bzl", "xcodebuild_stamp", "xcodebuild_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["src/runtime.scm"])
+
+filegroup(
+    name = "srcs",
+    srcs = glob(["src/**"]),
+)
+
+filegroup(
+    name = "tests",
+    srcs = glob(["tests/**"]),
+)
+
+# Native Bazel build of AIComponentKit is blocked on CocoaPods, bridging headers,
+# WebRTC prebuilts, and mixed Swift/ObjC. These stamps invoke the same Xcode
+# schemes Ant uses, and are skipped on Linux via target_compatible_with.
+xcodebuild_stamp(
+    name = "AIComponentKit",
+    scheme = "AIComponentKit",
+    sdk = "iphoneos",
+)
+
+xcodebuild_stamp(
+    name = "AIComponentKitSimulator",
+    scheme = "AIComponentKit",
+    sdk = "iphonesimulator",
+)
+
+xcodebuild_test(
+    name = "AIComponentKitTests",
+    destination = "platform=iOS Simulator,name=iPhone 14 Pro",
+    scheme = "AIComponentKit",
+)

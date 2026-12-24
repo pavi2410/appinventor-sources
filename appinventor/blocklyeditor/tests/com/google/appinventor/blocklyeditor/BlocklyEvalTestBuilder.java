@@ -31,11 +31,6 @@ import java.util.logging.Logger;
 public class BlocklyEvalTestBuilder {
   private static final Logger LOG = Logger.getLogger(BlocklyEvalTestBuilder.class.getName());
 
-  public static final String testpath = TestUtils.APP_INVENTOR_ROOT_DIR
-      + "/blocklyeditor/tests/com/google/appinventor/blocklyeditor/data";
-  public static final String BUILT_TEST_PATH = TestUtils.APP_INVENTOR_ROOT_DIR
-      + "/blocklyeditor/build/javascript/";
-
   public static final String OUTER_TEMPLATE_JS = "suite('Blockly Editor Tests', function() {\n"
       + "  setup(function() {\n"
       + "    Blockly.common.setMainWorkspace(Blockly.BlocklyEditor.create(document.body, '', /*useDarkTheme*/ false, /*readonly*/ false, /*rtl*/ false));\n"
@@ -56,26 +51,38 @@ public class BlocklyEvalTestBuilder {
   private static final StringBuilder sb = new StringBuilder();
 
   public static void main(String[] args) {
+    String dataDir = args.length >= 1 ? args[0] : defaultTestPath();
+    String outFile = args.length >= 2 ? args[1] : defaultOutFile();
     sb.append(String.format(OUTER_TEMPLATE_JS, BLOCKS_LANGUAGE_VERSION, YOUNG_ANDROID_VERSION));
-    generateTest("backgroundColor");
-    generateTest("camcorder");
-    generateTest("clock");
-    generateTest("copyCat");
-    generateTest("factorial");
-    generateTest("globalLocalVars");
-    generateTest("helloPurr");
-    generateTest("makeQuiz");
-    generateTest("mathsconvert");
-    generateTest("moleMash");
-    generateTest("paintPot");
-    generateTest("pictureCycle");
-    generateTest("productLookup");
-    generateTest("sensor");
-    generateTest("underscore");
-    commit();
+    generateTest(dataDir, "backgroundColor");
+    generateTest(dataDir, "camcorder");
+    generateTest(dataDir, "clock");
+    generateTest(dataDir, "copyCat");
+    generateTest(dataDir, "factorial");
+    generateTest(dataDir, "globalLocalVars");
+    generateTest(dataDir, "helloPurr");
+    generateTest(dataDir, "makeQuiz");
+    generateTest(dataDir, "mathsconvert");
+    generateTest(dataDir, "moleMash");
+    generateTest(dataDir, "paintPot");
+    generateTest(dataDir, "pictureCycle");
+    generateTest(dataDir, "productLookup");
+    generateTest(dataDir, "sensor");
+    generateTest(dataDir, "underscore");
+    commit(outFile);
   }
 
-  private static void generateTest(String testDir) {
+  // Lazy so Bazel can pass explicit paths without locating the Ant workspace root.
+  private static String defaultTestPath() {
+    return TestUtils.APP_INVENTOR_ROOT_DIR
+        + "/blocklyeditor/tests/com/google/appinventor/blocklyeditor/data";
+  }
+
+  private static String defaultOutFile() {
+    return TestUtils.APP_INVENTOR_ROOT_DIR + "/blocklyeditor/build/javascript/BlocklyEvalTest.js";
+  }
+
+  private static void generateTest(String testpath, String testDir) {
     File dir = new File(testpath, testDir);
     String[] files = dir.list();
     if (files == null) {
@@ -118,13 +125,17 @@ public class BlocklyEvalTestBuilder {
     throw new IllegalStateException("Bad SCM file in tests. Aborting.");
   }
 
-  private static void commit() {
+  private static void commit(String outFile) {
     sb.append("});\n");
-    try (PrintStream out = new PrintStream(new File(BUILT_TEST_PATH, "BlocklyEvalTest.js"))) {
-      out.print(sb);
+    File out = new File(outFile);
+    File parent = out.getParentFile();
+    if (parent != null) {
+      parent.mkdirs();
+    }
+    try (PrintStream stream = new PrintStream(out)) {
+      stream.print(sb);
     } catch (IOException e) {
       LOG.log(Level.SEVERE, "Error writing test file", e);
     }
   }
 }
-

@@ -1,0 +1,108 @@
+load("@bazel_lib//lib:expand_template.bzl", "expand_template")
+load("@rules_java//java:defs.bzl", "java_library", "java_test")
+load("//appinventor:junit.bzl", "JVM_OPENS")
+
+expand_template(
+    name = "GitBuildId",
+    out = "src/com/google/appinventor/common/version/GitBuildId.java",
+    stamp = -1,
+    substitutions = {
+        "@git.build.version@": "bazel-build",
+        "@git.build.fingerprint@": "bazel-build",
+        "@ant.build.date@": "bazel-build",
+        "@acra.uri@": "",
+    },
+    stamp_substitutions = {
+        "@git.build.version@": "{{STABLE_GIT_BUILD_VERSION}}",
+        "@git.build.fingerprint@": "{{STABLE_GIT_BUILD_FINGERPRINT}}",
+        "@ant.build.date@": "{{BUILD_DATE}}",
+    },
+    template = "GitBuildId.template",
+)
+
+java_library(
+    name = "CommonVersion",
+    srcs = glob(["src/com/google/appinventor/common/version/*.java"]) + [
+        ":GitBuildId",
+    ],
+    resource_strip_prefix = "appinventor/common/src",
+    resources = glob(["src/com/google/appinventor/common/version/*.java"]) + [
+        ":GitBuildId",
+        "src/com/google/appinventor/common/CommonVersion.gwt.xml",
+    ],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+)
+
+java_library(
+    name = "CommonConstants",
+    srcs = glob(["src/com/google/appinventor/common/constants/*.java"]),
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+)
+
+java_library(
+    name = "CommonUtils",
+    srcs = glob(["src/com/google/appinventor/common/utils/*.java"]),
+    resource_strip_prefix = "appinventor/common/src",
+    resources = glob(["src/com/google/appinventor/common/utils/*.java"]) + [
+        "src/com/google/appinventor/common/CommonUtils.gwt.xml",
+    ],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+    deps = [
+        "//appinventor/lib:GuavaForCommon",
+    ],
+)
+
+java_library(
+    name = "CommonTestUtils",
+    srcs = glob(["src/com/google/appinventor/common/testutils/*.java"]),
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+        "//appinventor/components:__pkg__",
+    ],
+)
+
+java_test(
+    name = "StringUtilsTest",
+    srcs = ["tests/com/google/appinventor/common/utils/StringUtilsTest.java"],
+    test_class = "com.google.appinventor.common.utils.StringUtilsTest",
+    jvm_flags = JVM_OPENS,
+    deps = [
+        ":CommonUtils",
+        "//appinventor/lib:JUnitForCommon",
+    ],
+)
+
+java_test(
+    name = "FilenameUtilsTest",
+    srcs = ["tests/com/google/appinventor/common/utils/FilenameUtilsTest.java"],
+    test_class = "com.google.appinventor.common.utils.FilenameUtilsTest",
+    jvm_flags = JVM_OPENS,
+    deps = [
+        ":CommonUtils",
+        "//appinventor/lib:JUnitForCommon",
+    ],
+)
+
+filegroup(
+    name = "all",
+    srcs = [
+        ":CommonConstants",
+        ":CommonTestUtils",
+        ":CommonUtils",
+        ":CommonVersion",
+    ],
+)

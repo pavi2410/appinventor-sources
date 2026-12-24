@@ -1,0 +1,209 @@
+load("@aspect_rules_js//js:defs.bzl", "js_test")
+load("@bazel_lib//lib:run_binary.bzl", "run_binary")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("//appinventor:junit.bzl", "JVM_OPENS")
+load("//appinventor/blocklyeditor:compile.bzl", "blockly_compile", "blockly_compile_release")
+load("//appinventor/blocklyeditor:i18n.bzl", "blockly_i18n")
+
+java_binary(
+    name = "BlocklyTranslationGenerator",
+    srcs = [
+        "src/msg/BlocklyTranslationGenerator.java",
+    ],
+    javacopts = ["-XepDisableWarningsInGeneratedCode", "-Xep:DoubleBraceInitialization:OFF"],
+    main_class = "msg.BlocklyTranslationGenerator",
+    visibility = ["//appinventor/appengine:__pkg__"],
+    deps = [
+        "//appinventor/lib:LocalJarsForBlocklyTranslationGenerator",
+    ],
+)
+
+blockly_compile(
+    name = "BlocklyCompile",
+    srcs = glob(["src/**/*.js"]),
+    libs = [
+        "//appinventor/lib:blockly_compressed",
+        "//appinventor/lib:block_lexical_variables_plugin",
+        "//appinventor/lib:typeblocking_plugin",
+        "//appinventor/lib:field_multilineinput_plugin",
+    ],
+    base = "//appinventor/lib:closure_compiler_base",
+    compiler = "//appinventor/lib:ClosureCompiler",
+    out = "blockly-all.js",
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+blockly_compile_release(
+    name = "BlocklyCompileRelease",
+    srcs = glob(["src/**/*.js"]),
+    libs = [
+        "//appinventor/lib:blockly_compressed",
+        "//appinventor/lib:block_lexical_variables_plugin",
+        "//appinventor/lib:typeblocking_plugin",
+        "//appinventor/lib:field_multilineinput_plugin",
+    ],
+    base = "//appinventor/lib:closure_compiler_base",
+    compiler = "//appinventor/lib:ClosureCompiler",
+    out = "blockly-all.release.js",
+    map = "blockly-all.js.map",
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+blockly_i18n(
+    name = "BlocklyI18nRelease",
+    generator = ":BlocklyTranslationGenerator",
+    ai_json = [":AiBlocklyMsgJson"],
+    blockly_json = ["//appinventor/lib:BlocklyMsgJson"],
+    ai_dir = "src/msg/ai_blockly/messages.json",
+    blockly_dir = "//appinventor/lib:blockly/msg/json/en.json",
+    release = True,
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyReleaseJs",
+    srcs = ["blockly-all.release.js"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyReleaseMap",
+    srcs = ["blockly-all.js.map"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyI18nReleaseMessages",
+    srcs = [":BlocklyI18nRelease"],
+    output_group = "messages",
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+exports_files(
+    [
+        "media",
+    ],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+exports_files(
+    ["src/msg/ai_blockly/messages.json"],
+    visibility = ["//appinventor/blocklyeditor:__pkg__"],
+)
+
+filegroup(
+    name = "AiBlocklyMsgJson",
+    srcs = glob(["src/msg/ai_blockly/*.json"]),
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyMediaCss",
+    srcs = glob(["media/*.css"]) + ["//appinventor/lib:BlocklyLibCss"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+filegroup(
+    name = "BlocklyMedia",
+    srcs = glob(
+        ["media/*"],
+        exclude = [
+            "media/*.css",
+        ],
+    ) + ["//appinventor/lib:BlocklyLibMedia"],
+    visibility = ["//appinventor/appengine:__pkg__"],
+)
+
+java_library(
+    name = "BlocklyEvalTestBuilderLib",
+    srcs = ["tests/com/google/appinventor/blocklyeditor/BlocklyEvalTestBuilder.java"],
+    deps = [
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:CommonsIoForBuildServer",
+    ],
+)
+
+java_binary(
+    name = "BlocklyEvalTestBuilder",
+    main_class = "com.google.appinventor.blocklyeditor.BlocklyEvalTestBuilder",
+    jvm_flags = JVM_OPENS,
+    runtime_deps = [":BlocklyEvalTestBuilderLib"],
+)
+
+genrule(
+    name = "ComponentTypesJs",
+    srcs = ["//appinventor:StageSimpleComponentsJson"],
+    outs = ["component-types.js"],
+    cmd = """
+        printf 'var componentTypeJson = \\n' > $@
+        cat $(location //appinventor:StageSimpleComponentsJson) >> $@
+    """,
+)
+
+genrule(
+    name = "BlocklyMessages",
+    srcs = [
+        ":AiBlocklyMsgJson",
+        "//appinventor/lib:BlocklyMsgJson",
+    ],
+    outs = ["messages.nocache.js"],
+    tools = [":BlocklyTranslationGenerator"],
+    cmd = """
+        tmp=$$(mktemp -d)
+        ai=$$(dirname $$(echo $(locations :AiBlocklyMsgJson) | awk '{print $$1}'))
+        bk=$$(dirname $$(echo $(locations //appinventor/lib:BlocklyMsgJson) | awk '{print $$1}'))
+        $(location :BlocklyTranslationGenerator) $$ai $$bk $$tmp false
+        cp $$tmp/messages.nocache.js $@
+    """,
+)
+
+run_binary(
+    name = "BlocklyEvalTestJs",
+    tool = ":BlocklyEvalTestBuilder",
+    srcs = glob(["tests/com/google/appinventor/blocklyeditor/data/**"]),
+    outs = ["BlocklyEvalTest.js"],
+    args = [
+        "appinventor/blocklyeditor/tests/com/google/appinventor/blocklyeditor/data",
+        "$(execpath :BlocklyEvalTest.js)",
+    ],
+)
+
+js_test(
+    name = "BlocklyJsTests",
+    size = "large",
+    timeout = "long",
+    chdir = "",
+    copy_data_to_bin = False,
+    data = [
+        ":BlocklyCompile",
+        ":BlocklyEvalTestJs",
+        ":BlocklyMedia",
+        ":BlocklyMediaCss",
+        ":BlocklyMessages",
+        ":ComponentTypesJs",
+        "//appinventor/blocklyeditor/wtr:wtr_lib",
+        "//appinventor/blocklyeditor/wtr:node_modules/@web/test-runner",
+        "//appinventor/blocklyeditor/wtr:node_modules/@web/test-runner-playwright",
+        "//appinventor/blocklyeditor/wtr:node_modules/chai",
+        "//appinventor/blocklyeditor/wtr:node_modules/mocha",
+        "//appinventor/blocklyeditor/wtr:node_modules/playwright",
+        "//appinventor/appengine:BlocklyPluginJs",
+        "//appinventor/lib:closure_compiler_base",
+        "@playwright//:firefox",
+        "@playwright//:chromium-headless-shell",
+    ] + glob([
+        "tests/index.js",
+        "tests/testCommon.js",
+        "tests/com/google/appinventor/mocha/*.js",
+        "tests/com/google/appinventor/blocklyeditor/*.js",
+    ]),
+    entry_point = "wtr_test.mjs",
+    env = {
+        "WTR_BROWSER": "firefox",
+        "PLAYWRIGHT_BROWSERS_PATH": "$(rootpath @playwright//:firefox)/../",
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
+    },
+    tags = ["no-sandbox"],
+)
+

@@ -101,12 +101,14 @@ public final class Main {
       System.exit(1);
     }
 
+    String dexCacheDir = null;
     if (commandLineOptions.dexCacheDir != null) {
       File cacheDir = new File(commandLineOptions.dexCacheDir);
       if (!cacheDir.exists() && !cacheDir.mkdirs()) {
         throw new IllegalArgumentException(new IOException("Unable to create dex cache dir "
             + commandLineOptions.dexCacheDir));
       }
+      dexCacheDir = cacheDir.getAbsolutePath();
     }
 
     AndroidBuildFactory.install(commandLineOptions.enableR8);
@@ -135,7 +137,7 @@ public final class Main {
                                          commandLineOptions.includeDangerousPermissions,
                                          commandLineOptions.extensions,
                                          commandLineOptions.childProcessRamMb,
-                                         commandLineOptions.dexCacheDir,
+                                         dexCacheDir,
                                          null,
                                          commandLineOptions.ext);
     System.exit(result.getResult());

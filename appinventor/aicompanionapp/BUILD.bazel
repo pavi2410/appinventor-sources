@@ -1,0 +1,30 @@
+load("//appinventor:ios.bzl", "xcodebuild_stamp", "xcodebuild_test")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "srcs",
+    srcs = glob([
+        "src/**",
+        "tests/**",
+        "uitests/**",
+    ]),
+)
+
+xcodebuild_stamp(
+    name = "AICompanionApp",
+    scheme = "AICompanionApp",
+    sdk = "iphoneos",
+)
+
+xcodebuild_stamp(
+    name = "AICompanionAppSimulator",
+    scheme = "AICompanionApp",
+    sdk = "iphonesimulator",
+)
+
+xcodebuild_test(
+    name = "AICompanionAppTests",
+    destination = "platform=iOS Simulator,name=iPhone 14 Pro",
+    scheme = "AICompanionApp",
+)

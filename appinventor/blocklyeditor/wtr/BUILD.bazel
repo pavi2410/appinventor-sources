@@ -1,0 +1,32 @@
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+
+package(default_visibility = ["//appinventor/blocklyeditor:__pkg__"])
+
+npm_link_all_packages(name = "node_modules")
+
+exports_files([
+    "bootstrap.js",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "run.mjs",
+    "web-test-runner.config.mjs",
+])
+
+js_library(
+    name = "wtr_lib",
+    srcs = [
+        "bootstrap.js",
+        "package.json",
+        "run.mjs",
+        "web-test-runner.config.mjs",
+    ],
+    deps = [
+        ":node_modules/@web/test-runner",
+        ":node_modules/@web/test-runner-playwright",
+        ":node_modules/chai",
+        ":node_modules/mocha",
+        ":node_modules/playwright",
+    ],
+)

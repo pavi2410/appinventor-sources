@@ -444,7 +444,7 @@ public class ComponentDatabase implements ComponentDatabaseInterface {
           new EventDefinition(
               event.get("name").asString().getString(),
               event.get("description").asString().getString(),
-              new Boolean(event.get("deprecated").asString().getString()),
+              Boolean.valueOf(event.get("deprecated").asString().getString()),
               paramList));
     }
   }
@@ -468,7 +468,7 @@ public class ComponentDatabase implements ComponentDatabaseInterface {
           new MethodDefinition(
               method.get("name").asString().getString(),
               method.get("description").asString().getString(),
-              new Boolean(method.get("deprecated").asString().getString()),
+              Boolean.valueOf(method.get("deprecated").asString().getString()),
               paramList));
     }
   }
