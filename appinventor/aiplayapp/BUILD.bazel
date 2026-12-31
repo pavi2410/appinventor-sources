@@ -1,0 +1,11 @@
+exports_files(["src/edu/mit/appinventor/aicompanion3/Screen1.yail"])
+
+filegroup(
+    name = "srcs",
+    srcs = glob([
+        "src/**",
+        "youngandroidproject/**",
+        "assets/**",
+    ]),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)

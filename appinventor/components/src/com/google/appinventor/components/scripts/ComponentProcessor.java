@@ -3143,6 +3143,11 @@ public abstract class ComponentProcessor extends AbstractProcessor {
       return "component";
     }
 
+    // todo: hack to make it compile
+    if (typeString.startsWith("@com.google.appinventor.components.annotations.Options")) {
+      return "any";
+    }
+
     throw new IllegalArgumentException("Cannot convert Java type '" + type.toString()
         + "' to Yail type");
   }

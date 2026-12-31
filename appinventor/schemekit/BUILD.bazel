@@ -1,0 +1,189 @@
+load("@rules_apple//apple:ios.bzl", "ios_framework", "ios_unit_test")
+load("@rules_swift//swift:swift.bzl", "swift_library")
+load("//appinventor:ios.bzl", "xcodebuild_stamp", "xcodebuild_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# iOS compile targets use os:ios so they remain compatible under the Apple
+# platform transition. Linux default platforms match neither ios nor macos.
+_IOS = ["@platforms//os:ios"]
+
+_PICRIN_HDRS = glob([
+    "src/picrin/extlib/benz/include/**/*.h",
+    "src/picrin/contrib/10.roundtrip/*.h",
+])
+
+_SCHEMEKIT_HDRS = glob(["src/*.h"])
+
+_HDR_MAP = {p.split("/")[-1]: p for p in _PICRIN_HDRS + _SCHEMEKIT_HDRS}
+
+_STAGED_HDRS = ["SchemeKit/" + name for name in _HDR_MAP.keys()]
+
+_PRIVATE_HDRS = [
+    "emyg_atod.h",
+    "emyg_dtoa.h",
+    "emyg_pow5.h",
+    "file.h",
+    "gc.h",
+    "khash.h",
+    "object.h",
+    "state.h",
+    "vm.h",
+    "SCMInterpreter-Private.h",
+    "SCMString-Private.h",
+    "SCMValue-Private.h",
+]
+
+_MODULE_HDRS = [h for h in _STAGED_HDRS if h.split("/")[-1] not in _PRIVATE_HDRS]
+
+genrule(
+    name = "SchemeKitHeaderTree",
+    srcs = _HDR_MAP.values(),
+    outs = _STAGED_HDRS,
+    cmd = """
+mkdir -p "$(@D)/SchemeKit"
+for f in $(SRCS); do
+  cp "$$f" "$(@D)/SchemeKit/$$(basename $$f)"
+done
+""",
+    target_compatible_with = _IOS,
+)
+
+_COPTS = [
+    "-fobjc-arc",
+    "-fmodules",
+    "-DFRAMEWORK",
+    "-DSCHEME_KIT",
+    "-Iappinventor/schemekit/src",
+    "-Iappinventor/schemekit/src/picrin/extlib/benz/include",
+    "-Iappinventor/schemekit/src/picrin/extlib/benz/include/picrin",
+    "-Iappinventor/schemekit/src/picrin/extlib/benz/include/picrin/private",
+    "-Iappinventor/schemekit/src/picrin/contrib/10.roundtrip",
+    "-I$(BINDIR)/appinventor/schemekit",
+    "-I$(GENDIR)/appinventor/schemekit",
+    "-I$(BINDIR)/appinventor/schemekit/SchemeKit",
+    "-I$(GENDIR)/appinventor/schemekit/SchemeKit",
+]
+
+# Mixed Swift/ObjC/C module, matching the Xcode SchemeKit target.
+swift_library(
+    name = "SchemeKitLib",
+    srcs = glob(
+        [
+            "src/*.c",
+            "src/*.m",
+            "src/*.swift",
+            "src/picrin/extlib/benz/*.c",
+            "src/picrin/extlib/benz/*.m",
+            "src/picrin/src/init_contrib.c",
+            "src/picrin/src/load_piclib.c",
+            "src/picrin/contrib/10.callcc/callcc.c",
+            "src/picrin/contrib/10.math/math.c",
+            "src/picrin/contrib/10.roundtrip/*.c",
+            "src/picrin/contrib/20.r7rs/src/*.c",
+            "src/picrin/contrib/30.random/src/*.c",
+            "src/picrin/contrib/30.regexp/src/*.c",
+            "src/picrin/contrib/40.srfi/src/*.c",
+            "src/picrin/contrib/60.repl/repl.c",
+        ],
+        exclude = [
+            "src/picrin/src/main.c",
+            "src/picrin/contrib/30.readline/src/readline.c",
+            "src/picrin/etc/libc_polyfill.c",
+        ],
+    ) + _MODULE_HDRS,
+    c_copts = _COPTS,
+    copts = [
+        "-DSCHEME_KIT",
+        "-Xcc",
+        "-Iappinventor/schemekit/src",
+        "-Xcc",
+        "-Iappinventor/schemekit/src/picrin/extlib/benz/include",
+        "-Xcc",
+        "-Iappinventor/schemekit/src/picrin/extlib/benz/include/picrin",
+        "-Xcc",
+        "-I$(BINDIR)/appinventor/schemekit",
+        "-Xcc",
+        "-I$(GENDIR)/appinventor/schemekit",
+        "-Xcc",
+        "-I$(BINDIR)/appinventor/schemekit/SchemeKit",
+        "-Xcc",
+        "-I$(GENDIR)/appinventor/schemekit/SchemeKit",
+    ],
+    generates_header = True,
+    module_name = "SchemeKit",
+    target_compatible_with = _IOS,
+)
+
+ios_framework(
+    name = "SchemeKitNative",
+    bundle_id = "edu.mit.appinventor.SchemeKit",
+    families = [
+        "iphone",
+        "ipad",
+    ],
+    infoplists = ["Info.plist"],
+    minimum_os_version = "15.0",
+    target_compatible_with = _IOS,
+    deps = [":SchemeKitLib"],
+)
+
+swift_library(
+    name = "SchemeKitTestsLib",
+    testonly = True,
+    srcs = glob([
+        "tests/*.m",
+        "tests/*.swift",
+        "tests/*.h",
+    ]),
+    copts = [
+        "-fobjc-arc",
+        "-Iappinventor/schemekit/src",
+        "-Iappinventor/schemekit/tests",
+        "-I$(BINDIR)/appinventor/schemekit",
+    ],
+    module_name = "SchemeKitTests",
+    target_compatible_with = _IOS,
+    deps = [":SchemeKitNative"],
+)
+
+genrule(
+    name = "AndroidRuntimeScm",
+    srcs = ["//appinventor/buildserver:src/com/google/appinventor/buildserver/resources/runtime.scm"],
+    outs = ["android-runtime.scm"],
+    cmd = "cp $< $@",
+    target_compatible_with = _IOS,
+)
+
+ios_unit_test(
+    name = "SchemeKitNativeTests",
+    data = [
+        "tests/HelloPurr.yail",
+        ":AndroidRuntimeScm",
+        "//appinventor/aiplayapp:src/edu/mit/appinventor/aicompanion3/Screen1.yail",
+        "//appinventor/components-ios:runtime.scm",
+    ],
+    minimum_os_version = "15.0",
+    target_compatible_with = _IOS,
+    deps = [":SchemeKitTestsLib"],
+)
+
+# Working Ant-equivalent targets. Native SchemeKitNative still needs mixed
+# module/header work (unguarded headers, private C headers in the Swift module).
+xcodebuild_stamp(
+    name = "SchemeKit",
+    scheme = "SchemeKit",
+    sdk = "iphoneos",
+)
+
+xcodebuild_stamp(
+    name = "SchemeKitSimulator",
+    scheme = "SchemeKit",
+    sdk = "iphonesimulator",
+)
+
+xcodebuild_test(
+    name = "SchemeKitTests",
+    destination = "platform=iOS Simulator,name=iPhone 14 Pro",
+    scheme = "SchemeKit",
+)

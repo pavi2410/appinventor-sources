@@ -47,6 +47,7 @@ import java.util.logging.Logger;
 
 import org.json.JSONObject;
 
+@SuppressWarnings("EqualsHashCode")
 public class YoungAndroidSettingsBuilder {
 
   private static final Logger LOG = Logger.getLogger(YoungAndroidSettingsBuilder.class.getName());

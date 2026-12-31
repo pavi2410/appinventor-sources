@@ -21,7 +21,7 @@ final class ClientJsonNumber extends ClientJsonValue implements JSONNumber {
     // We use a Double here because GWT's JSONNumber only has one method to get the value and it
     // returns a double. If it had methods to get the value as different primitive number types
     // (int, byte, etc), then it would make sense to keep the GWT JSONNumber around.
-    this.value = new Double(value.doubleValue());
+    this.value = Double.valueOf(value.doubleValue());
   }
 
   @Override

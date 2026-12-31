@@ -98,7 +98,7 @@ public class AccountUtil {
 
   public static String codeToAccount(String code) {
     long accountId = parseWordList(code);
-    return "anon-" + (new Long(accountId)).toString();
+    return "anon-" + Long.valueOf(accountId).toString();
   }
 
   public static String accountToCode(String account) {

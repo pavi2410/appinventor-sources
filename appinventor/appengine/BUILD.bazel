@@ -1,0 +1,654 @@
+load("@bazel_lib//lib:run_binary.bzl", "run_binary")
+load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@bazel_lib//lib:expand_template.bzl", "expand_template")
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
+load("//appinventor:junit.bzl", "junit_tests")
+load("//appinventor/appengine:gwt.bzl", "ya_client_release")
+load("//appinventor/appengine:war.bzl", "filter_release_index_jsp", "stage_release_aiblockly")
+
+java_library(
+    name = "AiShared",
+    srcs = glob(["src/com/google/appinventor/shared/**/*.java"]),
+    deps = [
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion", 
+        "//appinventor/common:CommonConstants",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:WarLibs",
+        "//appinventor/lib:ProtobufAppEngine",
+    ],
+)
+
+java_library(
+    name = "AiServer",
+    srcs = glob([
+        "src/com/google/appinventor/server/**/*.java",
+        "src/com/google/appinventor/server/**/*.properties",
+    ]),
+    deps = [
+        ":AiShared",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/common:CommonConstants", 
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:WarLibs",
+        "//appinventor/lib:ProtobufAppEngine",
+    ],
+)
+
+java_library(
+    name = "AiRebind",
+    srcs = glob(["src/com/google/appinventor/rebind/**/*.java"]),
+    deps = [
+        "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
+)
+
+java_library(
+    name = "AiClientLib",
+    srcs = glob([
+        "src/com/google/appinventor/client/**/*.java",
+        "src/com/google/appinventor/shared/**/*.java",
+    ]) + [
+        ":GeneratedFilesFromComponents",
+    ],
+    resources = glob([
+        "src/com/google/appinventor/client/**/*.ui.xml",
+        "src/com/google/appinventor/client/**/*.css",
+        "src/com/google/appinventor/client/**/*.json",
+        "src/com/google/appinventor/client/**/*.properties",
+        "src/com/google/appinventor/images/*.png",
+        "src/com/google/appinventor/images/*.gif",
+        "src/com/google/appinventor/client/utils/html5dnd.js",
+        "src/com/google/appinventor/YaClient.gwt.xml",
+        "src/**/*.gwt.xml",
+        "src/**/*.properties",
+    ]) + [
+        ":GenerateBlocklyTranslation",
+        ":GeneratedFilesFromComponents",  # This includes simple_components.json
+    ],
+    deps = [
+        "//appinventor/common:CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        # lib-gwt-svg must precede gwt-user: it ships the UiBinderWriter that
+        # honors @ElementParserToUse (Ant puts the svg jar before the GWT SDK).
+        "//appinventor/lib:LocalJarsForYaClientApp",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
+)
+
+java_binary(
+    name = "YaClientGwtCompiler",
+    main_class = "com.google.gwt.dev.Compiler",
+    jvm_flags = [
+        "-Xss2M",
+        "-Xmx4G",
+        "-Dfile.encoding=UTF-8",
+    ],
+    runtime_deps = [
+        # Same svg-before-gwt-user order as Ant YaClientApp.classpath.
+        "//appinventor/lib:LocalJarsForYaClientApp",
+        ":AiClientLib",
+        ":AiRebind",
+        ":YaClientGwtSrcs",
+        ":YaClientGwtI18n",
+        "//appinventor/common:CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
+    data = [
+        "//appinventor/blocklyeditor:BlocklyCompile",
+    ],
+)
+
+java_binary(
+    name = "YaClientGwtCompilerRelease",
+    main_class = "com.google.gwt.dev.Compiler",
+    jvm_flags = [
+        "-Xss4M",
+        "-Xmx6G",
+        "-Dfile.encoding=UTF-8",
+    ],
+    runtime_deps = [
+        "//appinventor/lib:LocalJarsForYaClientApp",
+        ":AiClientLib",
+        ":AiRebind",
+        ":YaClientGwtSrcs",
+        ":YaClientGwtI18n",
+        "//appinventor/common:CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
+    data = [
+        "//appinventor/blocklyeditor:BlocklyCompileRelease",
+    ],
+)
+
+copy_file(
+    name = "CopyI18nJava",
+    src = select({
+        "//appinventor:release_mode": ":ReleaseI18nJava",
+        "//conditions:default": "i18n.java",
+    }),
+    out = "msg/i18n.java",
+)
+
+copy_file(
+    name = "ReleaseI18nJava",
+    src = "//appinventor/blocklyeditor:BlocklyI18nRelease",
+    out = "i18n.release.java",
+)
+
+# index.jsp imports msg.i18n. Ant javacs this into WEB-INF/classes; Jetty also
+# loads it from WEB-INF/lib.
+java_library(
+    name = "MsgI18n",
+    srcs = [":CopyI18nJava"],
+)
+
+java_library(
+    name = "YaClientGwtSrcs",
+    resource_strip_prefix = "appinventor/appengine/src",
+    resources = glob(
+        [
+            "src/com/google/appinventor/client/**/*.java",
+            "src/com/google/appinventor/shared/**/*.java",
+            "src/**/*.gwt.xml",
+            "src/**/*.ui.xml",
+            "src/**/*.css",
+            "src/**/*.png",
+            "src/**/*.gif",
+            "src/**/*.properties",
+            "src/**/*.json",
+            "src/**/*.js",
+        ],
+    ) + [
+        "src/com/google/appinventor/simple_components.json",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentEventTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentInfoTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentMethodTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentPropertyTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentTranslationTable.java",
+    ],
+)
+
+java_library(
+    name = "YaClientGwtI18n",
+    resource_strip_prefix = "appinventor/appengine",
+    resources = [":CopyI18nJava"],
+)
+
+run_binary(
+    name = "YaClientApp",
+    tool = ":YaClientGwtCompiler",
+    srcs = [
+        ":AiClientLib",
+        ":AiRebind",
+        "//appinventor/blocklyeditor:BlocklyCompile",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+    ],
+    args = [
+        "-war",
+        "$(RULEDIR)",
+        "-logLevel",
+        "INFO",
+        "-style",
+        "pretty",
+        "com.google.appinventor.YaClient-dev",
+    ],
+    out_dirs = ["ode"],
+)
+
+ya_client_release(
+    name = "YaClientRelease",
+    compiler = ":YaClientGwtCompilerRelease",
+    srcs = [
+        ":AiClientLib",
+        ":AiRebind",
+        "//appinventor/blocklyeditor:BlocklyCompileRelease",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+    ],
+)
+
+_COMPONENT_GEN_FILES = [
+    "ComponentEventTranslations.java",
+    "ComponentInfoTranslations.java",
+    "ComponentMethodTranslations.java",
+    "ComponentPropertyTranslations.java",
+    "ComponentTranslationTable.java",
+    "simple_components.json",
+]
+
+run_binary(
+    name = "ExtractComponentGenSrc",
+    tool = "@bazel_tools//tools/zip:zipper",
+    srcs = ["//appinventor/components:AndroidRuntimeGenSrc"],
+    args = [
+        "xf",
+        "$(location //appinventor/components:AndroidRuntimeGenSrc)",
+        "-d",
+        "$(RULEDIR)/gensrc",
+    ] + _COMPONENT_GEN_FILES,
+    outs = ["gensrc/" + name for name in _COMPONENT_GEN_FILES],
+)
+
+[
+    copy_file(
+        name = "Copy" + name.replace(".", ""),
+        src = "gensrc/" + name,
+        out = (
+            "src/com/google/appinventor/simple_components.json" if name.endswith(".json") else "src/com/google/appinventor/client/editor/simple/components/i18n/" + name
+        ),
+    )
+    for name in _COMPONENT_GEN_FILES
+]
+
+filegroup(
+    name = "GeneratedFilesFromComponents",
+    srcs = [
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentEventTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentInfoTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentMethodTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentPropertyTranslations.java",
+        "src/com/google/appinventor/client/editor/simple/components/i18n/ComponentTranslationTable.java",
+        "src/com/google/appinventor/simple_components.json",
+    ],
+)
+
+AI_BLOCKLY_MSG_DIR = "$(GENDIR)/../../../appinventor/blocklyeditor/src/msg/ai_blockly"
+
+BLOCKLY_MSG_JSON_DIR = "$(GENDIR)/../../../appinventor/lib/blockly/msg/json"
+
+BLOCKLY_TRANSLATION_DEST = "$(RULEDIR)"
+
+run_binary(
+    name = "GenerateBlocklyTranslation",
+    outs = [
+        "messages.nocache.js",
+        "messages_ca.nocache.js",
+        "messages_de.nocache.js",
+        "messages_es.nocache.js",
+        "messages_fr.nocache.js",
+        "messages_he.nocache.js",
+        "messages_hu.nocache.js",
+        "messages_hy.nocache.js",
+        "messages_it.nocache.js",
+        "messages_ja.nocache.js",
+        "messages_ko.nocache.js",
+        "messages_lt.nocache.js",
+        "messages_nl.nocache.js",
+        "messages_pl.nocache.js",
+        "messages_pt.nocache.js",
+        "messages_pt_BR.nocache.js",
+        "messages_ru.nocache.js",
+        "messages_sv.nocache.js",
+        "messages_tr.nocache.js",
+        "messages_uk.nocache.js",
+        "messages_zh_CN.nocache.js",
+        "messages_zh_TW.nocache.js",
+        "i18n.java",
+    ],
+    args = [
+        AI_BLOCKLY_MSG_DIR,
+        BLOCKLY_MSG_JSON_DIR,
+        BLOCKLY_TRANSLATION_DEST,
+        "false",  # release flag - matches ${release} from build.xml
+    ],
+    srcs = [
+        "//appinventor/blocklyeditor:AiBlocklyMsgJson",
+        "//appinventor/lib:BlocklyMsgJson",
+    ],
+    tool = "//appinventor/blocklyeditor:BlocklyTranslationGenerator",
+)
+
+
+# Default/CI matches Ant release=false: YaClient-dev collapses to 1 permutation.
+# Full YaClient (~44 permutations, -optimize 9) is release=true only.
+
+filegroup(
+    name = "War",
+    srcs = glob(["war/**"], exclude = ["war/index.jsp"]),
+)
+
+copy_file(
+    name = "CopyAiBlockly",
+    src = "//appinventor/blocklyeditor:BlocklyCompile",
+    out = "ode-assets/aiblockly-0.nocache.js",
+)
+
+stage_release_aiblockly(
+    name = "CopyAiBlocklyRelease",
+    src = "//appinventor/blocklyeditor:BlocklyReleaseJs",
+)
+
+filegroup(
+    name = "ReleaseAiBlocklyStamp",
+    srcs = [":CopyAiBlocklyRelease"],
+    output_group = "stamp",
+)
+
+copy_file(
+    name = "CopyCdnok",
+    src = "extra/cdnok.js",
+    out = "ode-assets/cdnok.js",
+)
+
+expand_template(
+    name = "FilteredIndexJsp",
+    template = "war/index.jsp",
+    out = "filtered/index.jsp",
+    substitutions = {
+        "@blocklyeditor_BlocklyChecksum@": "0.nocache",
+        "@blocklyeditor_isRelease@": "false",
+    },
+)
+
+filter_release_index_jsp(
+    name = "FilteredIndexJspRelease",
+    template = "war/index.jsp",
+    stamp = ":ReleaseAiBlocklyStamp",
+)
+
+filegroup(
+    name = "HelloPurrTemplate",
+    srcs = ["war/templates/HelloPurr/HelloPurr.zip"],
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+run_binary(
+    name = "AuthKey",
+    tool = "//appinventor/misc/keyczar:KeyczarInit",
+    args = ["$(RULEDIR)/authkey"],
+    outs = [
+        "authkey/meta",
+        "authkey/1",
+    ],
+)
+
+run_binary(
+    name = "Keystore",
+    tool = "//appinventor/misc/keyczar:KeyczarInit",
+    args = ["$(RULEDIR)/keystore"],
+    outs = [
+        "keystore/meta",
+        "keystore/1",
+    ],
+)
+
+
+copy_to_directory(
+    name = "MakeWar",
+    visibility = ["//visibility:public"],
+    allow_overwrites = True,
+    exclude_srcs_patterns = ["**/i18n.java"],
+    srcs = [
+        ":AiServer",
+        ":AiShared",
+        ":AuthKey",
+        ":Keystore",
+        ":War",
+        ":CopyCdnok",
+        ":MsgI18n",
+    ] + select({
+        "//appinventor:release_mode": [
+            ":YaClientRelease",
+            ":CopyAiBlocklyRelease",
+            ":FilteredIndexJspRelease",
+            "//appinventor/blocklyeditor:BlocklyI18nReleaseMessages",
+            "//appinventor/blocklyeditor:BlocklyReleaseMap",
+        ],
+        "//conditions:default": [
+            ":YaClientApp",
+            ":CopyAiBlockly",
+            ":FilteredIndexJsp",
+            ":GenerateBlocklyTranslation",
+        ],
+    }) + [
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/blocklyeditor:BlocklyMedia",
+        "//appinventor/blocklyeditor:BlocklyMediaCss",
+        "//appinventor/lib:BlocklyLibMedia",
+        "//appinventor/lib:BlocklyLibCss",
+        "//appinventor/lib:LeafletAssets",
+        "//appinventor/lib:FontAwesomeAssets",
+        "//appinventor/lib:closure_compiler_base",
+        "//appinventor/lib:WarLibs",
+        "//appinventor:docs/html/static/css/appinventor.css",
+        "src/com/google/appinventor/images/canvas.png",
+        "src/com/google/appinventor/images/help.png",
+    ],
+    replace_prefixes = {
+        "libAiShared.jar": "war/WEB-INF/lib/libAiShared.jar",
+        "libAiServer.jar": "war/WEB-INF/lib/libAiServer.jar",
+        "libMsgI18n.jar": "war/WEB-INF/lib/libMsgI18n.jar",
+        "appinventor/common/libCommonUtils.jar": "war/WEB-INF/lib/CommonUtils.jar",
+        "appinventor/common/libCommonVersion.jar": "war/WEB-INF/lib/CommonVersion.jar",
+        "appinventor/components/libCommonConstants.jar": "war/WEB-INF/lib/CommonConstants.jar",
+        "appinventor/lib/appengine/geronimo-jpa_3.0_spec-1.1.1.jar": "war/WEB-INF/lib/geronimo-jpa_3.0_spec-1.1.1.jar",
+        "appinventor/lib/bouncycastle/bcprov-jdk15to18-166.jar": "war/WEB-INF/lib/bcprov-jdk15to18-166.jar",
+        "appinventor/lib/bouncycastle/bcpkix-jdk15to18-166.jar": "war/WEB-INF/lib/bcpkix-jdk15to18-166.jar",
+        "appinventor/lib/c3p0/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-codec/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-fileupload/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-io/": "war/WEB-INF/lib/",
+        "appinventor/lib/commons-lang3/": "war/WEB-INF/lib/",
+        "appinventor/lib/dd-plist/": "war/WEB-INF/lib/",
+        "appinventor/lib/findbugs/": "war/WEB-INF/lib/",
+        "appinventor/lib/firebase/firebase-token-generator-2.0.0.jar": "war/WEB-INF/lib/firebase-token-generator-2.0.0.jar",
+        "appinventor/lib/gcs/jackson-core-2.1.3.jar": "war/WEB-INF/lib/jackson-core-2.1.3.jar",
+        "appinventor/lib/gcs/google-api-client-1.22.0.jar": "war/WEB-INF/lib/google-api-client-1.22.0.jar",
+        "appinventor/lib/gcs/google-api-client-jackson2-1.20.0.jar": "war/WEB-INF/lib/google-api-client-jackson2-1.20.0.jar",
+        "appinventor/lib/gcs/google-http-client-1.22.0.jar": "war/WEB-INF/lib/google-http-client-1.22.0.jar",
+        "appinventor/lib/gcs/google-http-client-jackson-1.22.0.jar": "war/WEB-INF/lib/google-http-client-jackson-1.22.0.jar",
+        "appinventor/lib/gcs/google-http-client-jackson2-1.22.0.jar": "war/WEB-INF/lib/google-http-client-jackson2-1.22.0.jar",
+        "appinventor/lib/gcs/google-api-services-storage-v1-rev91-1.22.0.jar": "war/WEB-INF/lib/google-api-services-storage-v1-rev91-1.22.0.jar",
+        "appinventor/lib/gcs/httpclient-4.0.1.jar": "war/WEB-INF/lib/httpclient-4.0.1.jar",
+        "appinventor/lib/gcs/joda-time-2.6.jar": "war/WEB-INF/lib/joda-time-2.6.jar",
+        "appinventor/lib/gson/gson-2.1.jar": "war/WEB-INF/lib/gson-2.1.jar",
+        "appinventor/lib/guava/guava-20.0.jar": "war/WEB-INF/lib/guava-20.0.jar",
+        "appinventor/lib/gwt/2.8.1-patched/gwt-servlet.jar": "war/WEB-INF/lib/gwt-servlet.jar",
+        "appinventor/lib/gwt/2.8.1-patched/gwt-servlet-deps.jar": "war/WEB-INF/lib/gwt-servlet-deps.jar",
+        "appinventor/lib/javamail/javax.mail.jar": "war/WEB-INF/lib/javax.mail.jar",
+        "appinventor/lib/javamail/javax.activation-1.2.0.jar": "war/WEB-INF/lib/javax.activation-1.2.0.jar",
+        "appinventor/lib/jedis/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar": "war/WEB-INF/lib/jedis-3.0.0-SNAPSHOT-jar-with-dependencies.jar",
+        "appinventor/lib/json/json.jar": "war/WEB-INF/lib/json.jar",
+        "appinventor/lib/keyczar/keyczar-0.66-080111-java-1.6.jar": "war/WEB-INF/lib/keyczar-0.66-080111-java-1.6.jar",
+        "appinventor/lib/log4j/log4j-1.2.16.jar": "war/WEB-INF/lib/log4j-1.2.16.jar",
+        "appinventor/lib/oauth/google-oauth-client-1.22.0.jar": "war/WEB-INF/lib/google-oauth-client-1.22.0.jar",
+        "appinventor/lib/objectify-3.1/": "war/WEB-INF/lib/",
+        "appinventor/lib/owasp/": "war/WEB-INF/lib/",
+        "appinventor/lib/postgresql-jdbc/": "war/WEB-INF/lib/",
+        "appinventor/lib/protobuf/protobuf-java-4.28.1.jar": "war/WEB-INF/lib/protobuf-java-4.28.1.jar",
+        "appinventor/lib/sqlite-jdbc/": "war/WEB-INF/lib/",
+        "ode/": "war/ode/",
+        "ode-release/": "war/ode/",
+        "ode-assets/": "war/ode/",
+        "ode-release-assets/": "war/ode/",
+        "msg-release/": "war/ode/",
+        "appinventor/blocklyeditor/msg-release/": "war/ode/",
+        "blockly-all.js.map": "war/ode/blockly-all.js.map",
+        "appinventor/blocklyeditor/blockly-all.js.map": "war/ode/blockly-all.js.map",
+        "filtered-release/index.jsp": "war/index.jsp",
+        "messages.nocache.js": "war/ode/messages.nocache.js",
+        "messages_ca.nocache.js": "war/ode/messages_ca.nocache.js",
+        "messages_de.nocache.js": "war/ode/messages_de.nocache.js",
+        "messages_es.nocache.js": "war/ode/messages_es.nocache.js",
+        "messages_fr.nocache.js": "war/ode/messages_fr.nocache.js",
+        "messages_he.nocache.js": "war/ode/messages_he.nocache.js",
+        "messages_hu.nocache.js": "war/ode/messages_hu.nocache.js",
+        "messages_hy.nocache.js": "war/ode/messages_hy.nocache.js",
+        "messages_it.nocache.js": "war/ode/messages_it.nocache.js",
+        "messages_ja.nocache.js": "war/ode/messages_ja.nocache.js",
+        "messages_ko.nocache.js": "war/ode/messages_ko.nocache.js",
+        "messages_lt.nocache.js": "war/ode/messages_lt.nocache.js",
+        "messages_nl.nocache.js": "war/ode/messages_nl.nocache.js",
+        "messages_pl.nocache.js": "war/ode/messages_pl.nocache.js",
+        "messages_pt.nocache.js": "war/ode/messages_pt.nocache.js",
+        "messages_pt_BR.nocache.js": "war/ode/messages_pt_BR.nocache.js",
+        "messages_ru.nocache.js": "war/ode/messages_ru.nocache.js",
+        "messages_sv.nocache.js": "war/ode/messages_sv.nocache.js",
+        "messages_tr.nocache.js": "war/ode/messages_tr.nocache.js",
+        "messages_uk.nocache.js": "war/ode/messages_uk.nocache.js",
+        "messages_zh_CN.nocache.js": "war/ode/messages_zh_CN.nocache.js",
+        "messages_zh_TW.nocache.js": "war/ode/messages_zh_TW.nocache.js",
+        "filtered/index.jsp": "war/index.jsp",
+        "war/": "war/",
+        "appinventor/blocklyeditor/media/ai2blockly.css": "war/static/css/ai2blockly.css",
+        "appinventor/blocklyeditor/media/blockly.css": "war/static/css/blockly.css",
+        "appinventor/blocklyeditor/media/": "war/static/media/",
+        "appinventor/lib/blockly/media/": "war/static/media/",
+        "appinventor/lib/leaflet/": "war/static/leaflet/",
+        "appinventor/lib/font-awesome/": "war/static/font-awesome/",
+        "appinventor/lib/closure-compiler/base.js": "war/static/closure-compiler/base.js",
+        "appinventor/docs/html/static/css/appinventor.css": "war/static/css/appinventor.css",
+        "src/com/google/appinventor/images/canvas.png": "war/static/images/canvas.png",
+        "src/com/google/appinventor/images/help.png": "war/static/images/help.png",
+        "authkey": "war/WEB-INF/authkey/",
+        "keystore": "war/WEB-INF/keystore/",
+    },
+)
+
+junit_tests(
+    srcs = glob(["tests/com/google/appinventor/shared/**/*Test.java"]),
+    deps = [
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:WarLibs",
+    ],
+)
+
+junit_tests(
+    srcs = glob(["tests/com/google/appinventor/server/**/*Test.java"]),
+    data = glob(
+        ["tests/com/google/appinventor/server/**/*"],
+        exclude = ["tests/com/google/appinventor/server/**/*.java"],
+    ) + [":TestKeystore"],
+    deps = [
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:JUnitAddons",
+        "//appinventor/lib:KeyczarToolJar",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:MockLibs",
+        "//appinventor/lib:ResponderIqTest",
+        "//appinventor/lib:WarLibs",
+    ],
+)
+
+genrule(
+    name = "TestKeystore",
+    srcs = [":Keystore"],
+    outs = [
+        "build/war/WEB-INF/keystore/meta",
+        "build/war/WEB-INF/keystore/1",
+    ],
+    cmd = """
+        mkdir -p $(RULEDIR)/build/war/WEB-INF/keystore
+        for f in $(locations :Keystore); do
+          cp $$f $(RULEDIR)/build/war/WEB-INF/keystore/$$(basename $$f)
+        done
+    """,
+)
+
+junit_tests(
+    srcs = glob(
+        ["tests/com/google/appinventor/client/**/*Test.java"],
+        exclude = ["tests/com/google/appinventor/client/OdeTest.java"],
+    ),
+    data = ["//appinventor:StageSimpleComponentsJson"],
+    deps = [
+        ":AiClientLib",
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+        "//appinventor/lib:LocalJarsForYaClientApp",
+    ],
+)
+
+# OdeTest extends GWTTestCase. Ant AiClientLibTests uses aij-prod=true
+# (-prod -gen -war). OdeTestMain sets gwt.args from TEST_TMPDIR.
+java_library(
+    name = "OdeTestSrcs",
+    resource_strip_prefix = "appinventor/appengine/tests",
+    resources = ["tests/com/google/appinventor/client/OdeTest.java"],
+)
+
+java_test(
+    name = "OdeTest",
+    srcs = [
+        "tests/com/google/appinventor/client/OdeTest.java",
+        "tests/com/google/appinventor/client/OdeTestMain.java",
+    ],
+    main_class = "com.google.appinventor.client.OdeTestMain",
+    use_testrunner = False,
+    size = "enormous",
+    jvm_flags = [
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
+        "--add-opens=java.base/java.io=ALL-UNNAMED",
+        "--add-opens=java.base/java.util=ALL-UNNAMED",
+        "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
+        "--add-opens=java.base/java.net=ALL-UNNAMED",
+        "-Djava.awt.headless=true",
+        "-Xmx2000m",
+    ],
+    deps = [
+        ":AiClientLib",
+        ":AiRebind",
+        ":AiServer",
+        ":AiShared",
+        "//appinventor/common:CommonConstants",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/components:CommonConstants",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:MockLibs",
+        # lib-gwt-svg must precede gwt-user, matching Ant AiClientLibTests.
+        "//appinventor/lib:LocalJarsForYaClientApp",
+        "//appinventor/lib:LocalJarsForGwtSdk",
+    ],
+    runtime_deps = [
+        ":OdeTestSrcs",
+        ":YaClientGwtSrcs",
+        ":YaClientGwtI18n",
+    ],
+)
+
+filegroup(
+    name = "BlocklyPluginJs",
+    srcs = [
+        "war/static/js/scroll-options-13.5.1.min.js",
+        "war/static/js/workspace-search-13.5.1.min.js",
+        "war/static/js/block-dynamic-connection-13.5.1.min.js",
+        "war/static/js/blockly-field-colour-13.5.1.min.js",
+        "war/static/js/workspace-multiselect-pr154-4ae05c1.min.js",
+    ],
+    visibility = ["//appinventor/blocklyeditor:__pkg__"],
+)

@@ -1,0 +1,350 @@
+load("@bazel_jar_jar//:jar_jar.bzl", "jar_jar")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load("@rules_android//rules:rules.bzl", "android_library")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_plugin", "java_test")
+load("//appinventor:java_outs.bzl", "generated_source_jar")
+load("//appinventor:junit.bzl", "JVM_OPENS", "junit_tests")
+load("//appinventor/components:extensions.bzl", "pack_extensions")
+
+bool_flag(
+    name = "extensions_package_fqcn",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+bool_flag(
+    name = "proguard",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "package_fqcn",
+    flag_values = {":extensions_package_fqcn": "True"},
+)
+
+config_setting(
+    name = "proguard_on",
+    flag_values = {":proguard": "True"},
+)
+
+java_library(
+    name = "CommonConstants",
+    srcs = glob(
+        ["src/com/google/appinventor/components/common/*.java"],
+        exclude = ["src/com/google/appinventor/components/common/HtmlEntities.java"],
+    ),
+    resource_strip_prefix = "appinventor/components/src",
+    resources = glob(
+        ["src/com/google/appinventor/components/common/*.java"],
+        exclude = ["src/com/google/appinventor/components/common/HtmlEntities.java"],
+    ) + [
+        "src/com/google/appinventor/components/CommonConstants.gwt.xml",
+    ],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/blocklyeditor:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+    ],
+)
+
+filegroup(
+    name = "ComponentAssets",
+    srcs = glob(["src/**/assets/*"], allow_empty = True),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+java_library(
+    name = "HtmlEntities",
+    srcs = glob(["src/com/google/appinventor/components/common/HtmlEntities.java"]),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+)
+
+java_library(
+    name = "Barcode",
+    srcs = glob(["src/com/google/zxing/client/android/**/*.java"]),
+    visibility = ["//appinventor/buildserver:__pkg__"],
+    deps = [
+        "//appinventor/lib:QRGeneratorForComponents",
+        "//appinventor/lib:AndroidSdkForComponents",
+    ],
+)
+
+_PROCESSOR_SRCS = glob([
+    "src/com/google/appinventor/components/scripts/*.java",
+    "src/com/google/appinventor/components/annotations/*.java",
+    "src/com/google/appinventor/components/annotations/androidmanifest/*.java",
+])
+
+_PROCESSOR_RESOURCES = glob([
+    "src/com/google/appinventor/components/scripts/templates/*",
+    "src/META-INF/**",
+])
+
+java_plugin(
+    name = "ComponentDescriptorGenerator",
+    srcs = _PROCESSOR_SRCS,
+    resources = _PROCESSOR_RESOURCES,
+    generates_api = True,
+    processor_class = "com.google.appinventor.components.scripts.ComponentDescriptorGenerator",
+    deps = [
+        ":CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:JsonForComponents",
+    ],
+)
+
+java_plugin(
+    name = "ComponentListGenerator",
+    srcs = _PROCESSOR_SRCS,
+    resources = _PROCESSOR_RESOURCES,
+    processor_class = "com.google.appinventor.components.scripts.ComponentListGenerator",
+    deps = [
+        ":CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:JsonForComponents",
+    ],
+)
+
+java_plugin(
+    name = "ComponentTranslationGenerator",
+    srcs = _PROCESSOR_SRCS,
+    resources = _PROCESSOR_RESOURCES,
+    processor_class = "com.google.appinventor.components.scripts.ComponentTranslationGenerator",
+    deps = [
+        ":CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:JsonForComponents",
+    ],
+)
+
+java_plugin(
+    name = "MarkdownDocumentationGenerator",
+    srcs = _PROCESSOR_SRCS,
+    resources = _PROCESSOR_RESOURCES,
+    processor_class = "com.google.appinventor.components.scripts.MarkdownDocumentationGenerator",
+    deps = [
+        ":CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:JsonForComponents",
+    ],
+)
+
+java_plugin(
+    name = "SwiftOptionHelperGenerator",
+    srcs = _PROCESSOR_SRCS,
+    resources = _PROCESSOR_RESOURCES,
+    processor_class = "com.google.appinventor.components.scripts.SwiftOptionHelperGenerator",
+    deps = [
+        ":CommonConstants",
+        "//appinventor/common:CommonUtils",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:JsonForComponents",
+    ],
+)
+
+jar_jar(
+    name = "shaded_json_lib",
+    inline_rules = ["rule org.json.** com.google.appinventor.components.runtime.repackaged.@0"],
+    input_jar = "//appinventor/lib:JsonAndroidForComponents",
+)
+
+java_library(
+    name = "AndroidRuntime",
+    srcs = glob([
+        "src/com/google/appinventor/components/runtime/**/*.java",
+        "src/com/google/appinventor/components/annotations/**/*.java",
+    ]),
+    javacopts = ["-XepDisableAllChecks"],
+    plugins = [
+        ":ComponentDescriptorGenerator",
+        ":ComponentListGenerator",
+        ":ComponentTranslationGenerator",
+        ":MarkdownDocumentationGenerator",
+        ":SwiftOptionHelperGenerator",
+    ],
+    visibility = [
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+    ],
+    deps = [
+        ":Barcode",
+        ":CommonConstants",
+        ":HtmlEntities",
+        ":shaded_json_lib",
+        "//appinventor/common:CommonVersion",
+        "//appinventor/lib:LocalJarsForAndroidRuntime",
+        "//appinventor/lib:AndroidSupportForComponents",
+        "//appinventor/lib:AndroidSdkForComponents",
+        "//appinventor/lib:AcraForComponents",
+        "//appinventor/lib:FirebaseForComponents", 
+        "//appinventor/lib:MpAndroidChartForComponents",
+        "//appinventor/lib:GoogleApiForComponents",
+        "//appinventor/lib:FusionTablesForComponents",
+        "//appinventor/lib:GoogleSheetsForComponents",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:GoogleHttpForComponents",
+        "//appinventor/lib:ProtobufForComponents",
+        "//appinventor/lib:ApacheHttpForComponents",
+        "//appinventor/lib:JtsForComponents",
+        "//appinventor/lib:TwitterForComponents",
+        "//appinventor/lib:JedisForComponents",
+        "//appinventor/lib:CommonsMath3ForComponents",
+    ],
+)
+
+generated_source_jar(
+    name = "AndroidRuntimeGenSrc",
+    lib = ":AndroidRuntime",
+    visibility = [
+        "//appinventor:__pkg__",
+        "//appinventor/appengine:__pkg__",
+        "//appinventor/buildserver:__pkg__",
+    ],
+)
+
+java_binary(
+    name = "ExternalComponentGenerator",
+    srcs = ["src/com/google/appinventor/components/scripts/ExternalComponentGenerator.java"],
+    main_class = "com.google.appinventor.components.scripts.ExternalComponentGenerator",
+    deps = ["//appinventor/lib:JsonForComponents"],
+)
+
+java_library(
+    name = "TestExtension",
+    srcs = ["ext/PackExt.java"],
+    javacopts = [
+        "-source",
+        "11",
+        "-target",
+        "11",
+    ],
+    plugins = [
+        ":ComponentDescriptorGenerator",
+        ":ComponentListGenerator",
+        ":ComponentTranslationGenerator",
+        ":MarkdownDocumentationGenerator",
+        ":SwiftOptionHelperGenerator",
+    ],
+    deps = [
+        ":AndroidRuntime",
+        ":CommonConstants",
+        "//appinventor/lib:AndroidSdkForComponents",
+    ],
+)
+
+generated_source_jar(
+    name = "TestExtensionGenSrc",
+    lib = ":TestExtension",
+)
+
+pack_extensions(
+    name = "Extensions",
+    runtime_jar = "//appinventor/buildserver:AndroidRuntimeJar",
+    runtime_gen = ":AndroidRuntimeGenSrc",
+    ext_lib = ":TestExtension",
+    ext_gen = ":TestExtensionGenSrc",
+    generator = ":ExternalComponentGenerator",
+    json = "//appinventor/lib:json/json.jar",
+    android_jar = "//appinventor/lib:android/android-36/android.jar",
+    d8 = "//appinventor/lib:android/tools/d8.jar",
+    proguard_jar = "//appinventor/lib:proguard/proguard.jar",
+    proguard_cfg = "//appinventor/lib:proguard/proguard.cfg",
+    packer = "pack_ext.py",
+    visibility = ["//visibility:public"],
+)
+
+exports_files(
+    ["tests/AndroidManifest.xml"],
+)
+
+filegroup(
+    name = "RobolectricManifest",
+    srcs = ["tests/AndroidManifest.xml"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "RobolectricRes",
+    srcs = glob(["tests/res/**"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "RobolectricAssets",
+    srcs = glob(["tests/assets/**"]),
+    visibility = ["//visibility:public"],
+)
+
+java_test(
+    name = "HtmlEntitiesTest",
+    srcs = ["tests/com/google/appinventor/components/common/HtmlEntitiesTest.java"],
+    test_class = "com.google.appinventor.components.common.HtmlEntitiesTest",
+    jvm_flags = JVM_OPENS,
+    deps = [
+        ":HtmlEntities",
+        "//appinventor/lib:JUnit",
+    ],
+)
+
+java_library(
+    name = "AndroidRuntimeTestLib",
+    srcs = glob(
+        ["tests/**/*.java"],
+        exclude = [
+            "tests/com/google/appinventor/components/common/**",
+            # JDK 7 stub of Robolectric Config; JDK 21 uses the real annotation.
+            "tests/org/robolectric/annotation/Config.java",
+        ],
+    ),
+    deps = [
+        ":AndroidRuntime",
+        ":CommonConstants",
+        "//appinventor/common:CommonTestUtils",
+        "//appinventor/lib:AndroidSdkForComponents",
+        "//appinventor/lib:AndroidSupportForComponents",
+        "//appinventor/lib:BouncyCastleForTests",
+        "//appinventor/lib:GuavaForComponents",
+        "//appinventor/lib:JUnit",
+        "//appinventor/lib:JtsForComponents",
+        "//appinventor/lib:LocalJarsForAndroidRuntime",
+        "//appinventor/lib:MpAndroidChartForComponents",
+        "//appinventor/lib:MockLibs",
+        "//appinventor/lib:Robolectric",
+        "//appinventor/lib:TestingSupportR",
+        "//appinventor/lib:Tl4jJunit4",
+    ],
+)
+
+[
+    java_test(
+        name = src.split("/")[-1][:-5],
+        test_class = "com.google.appinventor.components." + src.split("/components/", 1)[1][:-5].replace("/", "."),
+        size = "large",
+        jvm_flags = JVM_OPENS + [
+            "-Drobolectric.offline=true",
+            "-Drobolectric.dependency.dir=appinventor/lib/robolectric",
+            "-Djava.locale.providers=COMPAT",
+        ],
+        data = [
+            "tests/AndroidManifest.xml",
+            "//:RobolectricLayout",
+            "//appinventor/lib:RobolectricJars",
+        ] + glob([
+            "tests/assets/**",
+            "tests/res/**",
+        ]),
+        runtime_deps = [
+            ":AndroidRuntimeTestLib",
+            "//appinventor/lib:JUnit",
+        ],
+    )
+    for src in glob(
+        ["tests/com/google/appinventor/components/runtime/**/*Test.java"],
+        exclude = ["tests/**/Abstract*Test.java"],
+    )
+]
